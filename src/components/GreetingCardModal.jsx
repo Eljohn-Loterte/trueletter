@@ -1,26 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { X, ArrowLeft, Coffee, RotateCcw } from 'lucide-react';
 import { soundManager } from '../utils/audioSynth.js';
 
 const NO_MESSAGES = [
   '',
-  'Oops, that button slipped!',
-  'Nice try—it is a little shy.',
-  'That button does not even work.',
-  'I think Yes looks way better.',
-  'Dec 28 is waiting for you!',
-  'Just tap Yes already!'
-];
-
-const NO_BUTTON_LABELS = [
-  'No',
-  'No?',
-  'Nope!',
-  'Catch me!',
-  'Still no?',
-  'Too slow!',
-  'Nah...'
+  'mali klng ng pindot',
+  'bawal yan',
+  'engkk',
+  'nooo',
+  'tumangi amp',
+  'MAG ACEEPT KA KASI!!!',
+  'ACCEPTTT NGANIII!'
 ];
 
 export default function GreetingCardModal({
@@ -33,10 +24,11 @@ export default function GreetingCardModal({
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const [windowHeight, setWindowHeight] = useState(window.innerHeight);
 
-  // Interactive Coffee Invite Yes/No State
+  // Interactive Coffee Invite Accept / Decline State
   const [hasAccepted, setHasAccepted] = useState(false);
   const [noAttempts, setNoAttempts] = useState(0);
-  const [noPos, setNoPos] = useState(null); // null = resting below Yes button
+  const [noPos, setNoPos] = useState(null); // null = initial side-by-side position
+  const lastDodgeRef = useRef(0);
 
   const recipient =
     !settings?.recipient || settings.recipient.toLowerCase() === 'chuchu'
@@ -53,12 +45,12 @@ export default function GreetingCardModal({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Dimensions of the single flip card
+  // Single flip card dimensions
   const pageWidth = 340;
   const pageHeight = 500;
 
-  // Growth factor for Yes button as user tries to click No (stays inside card)
-  const yesScale = Math.min(1.68, 1 + noAttempts * 0.13);
+  // Growth factor for Accept button each time Decline is triggered
+  const acceptScale = Math.min(1.56, 1 + noAttempts * 0.1);
 
   const dodgeNoButton = useCallback(
     (e) => {
@@ -68,71 +60,85 @@ export default function GreetingCardModal({
       }
       if (hasAccepted) return;
 
-      const btnW = 76;
-      const btnH = 34;
+      // Prevent double-triggering on touch + click
+      const now = performance.now();
+      if (now - lastDodgeRef.current < 160) return;
+      lastDodgeRef.current = now;
+
+      const btnW = 86;
+      const btnH = 38;
       const minX = 28;
       const maxX = pageWidth - btnW - 28;
       const minY = 26;
-      const maxY = pageHeight - btnH - 46;
+      const maxY = pageHeight - btnH - 44;
 
-      // Keep-out zone around the growing Yes button (centered around y = 358)
-      const yesHalfW = Math.min(130, 62 * yesScale + 14);
-      const yesHalfH = Math.min(48, 22 * yesScale + 12);
-      const yesCenterX = pageWidth / 2;
-      const yesCenterY = 358;
+      // Keep-out box around the growing Accept button (centered around y = 342)
+      const acceptHalfW = Math.min(120, 48 * acceptScale + 14);
+      const acceptHalfH = Math.min(44, 21 * acceptScale + 10);
+      const acceptCenterX = pageWidth / 2;
+      const acceptCenterY = 342;
+
+      // Safe zone candidates to avoid overlapping message & details box (y ~ 68..288)
+      const isValid = (cx, cy) => {
+        const midX = cx + btnW / 2;
+        const midY = cy + btnH / 2;
+
+        // Avoid Accept button
+        const hitsAccept =
+          Math.abs(midX - acceptCenterX) < acceptHalfW + btnW * 0.45 &&
+          Math.abs(midY - acceptCenterY) < acceptHalfH + btnH * 0.48;
+        if (hitsAccept) return false;
+
+        // Avoid message + details block (y ~ 66..292)
+        if (cy + btnH > 66 && cy < 292) return false;
+
+        // Avoid "Hi Bella," on top-left (x < 140, y < 66)
+        if (cx < 140 && cy < 66) return false;
+
+        // Avoid status message line right below buttons (y ~ 382..414)
+        if (cy + btnH > 380 && cy < 414 && Math.abs(midX - acceptCenterX) < 120) return false;
+
+        // Jump visibly away from previous position
+        if (noPos && Math.hypot(cx - noPos.x, cy - noPos.y) < 70) return false;
+
+        return true;
+      };
 
       let best = null;
-      for (let attempt = 0; attempt < 40; attempt++) {
+      for (let attempt = 0; attempt < 50; attempt++) {
         const cx = minX + Math.random() * (maxX - minX);
         const cy = minY + Math.random() * (maxY - minY);
-        const btnMidX = cx + btnW / 2;
-        const btnMidY = cy + btnH / 2;
-
-        // Avoid overlapping the Yes button
-        const hitsYes =
-          Math.abs(btnMidX - yesCenterX) < yesHalfW + btnW * 0.42 &&
-          Math.abs(btnMidY - yesCenterY) < yesHalfH + btnH * 0.48;
-        if (hitsYes) continue;
-
-        // Avoid overlapping the greeting, short message, details box, and question
-        const hitsContent = cy > 68 && cy < 322;
-        if (hitsContent) continue;
-
-        // Make sure it visibly jumps away from its previous position
-        if (noPos) {
-          const dist = Math.hypot(cx - noPos.x, cy - noPos.y);
-          if (dist < 76) continue;
+        if (isValid(cx, cy)) {
+          best = { x: Math.round(cx), y: Math.round(cy) };
+          break;
         }
-
-        best = { x: Math.round(cx), y: Math.round(cy) };
-        break;
       }
 
-      // Safe fallback corners if Yes button grows wide
+      // Guaranteed clear fallback spots inside the card
       if (!best) {
-        const corners = [
-          { x: 28, y: 26 },
+        const spots = [
           { x: pageWidth - btnW - 28, y: 26 },
           { x: 28, y: pageHeight - btnH - 46 },
-          { x: pageWidth - btnW - 28, y: pageHeight - btnH - 46 }
+          { x: pageWidth - btnW - 28, y: pageHeight - btnH - 46 },
+          { x: Math.round((pageWidth - btnW) / 2), y: pageHeight - btnH - 46 }
         ];
-        const far = corners
-          .map((c) => ({
-            ...c,
-            d: noPos ? Math.hypot(c.x - noPos.x, c.y - noPos.y) : 999
+        const sorted = spots
+          .map((s) => ({
+            ...s,
+            d: noPos ? Math.hypot(s.x - noPos.x, s.y - noPos.y) : 999
           }))
           .sort((a, b) => b.d - a.d);
-        best = { x: far[0].x, y: far[0].y };
+        best = { x: sorted[0].x, y: sorted[0].y };
       }
 
       setNoPos(best);
       setNoAttempts((prev) => prev + 1);
       soundManager.playChime(460 + Math.random() * 140);
     },
-    [hasAccepted, noPos, yesScale]
+    [hasAccepted, noPos, acceptScale]
   );
 
-  const handleAcceptYes = (e) => {
+  const handleAccept = (e) => {
     e.stopPropagation();
     soundManager.playChime(784);
     setTimeout(() => soundManager.playChime(988), 110);
@@ -180,11 +186,15 @@ export default function GreetingCardModal({
   const availableHeight = Math.max(260, windowHeight - 36);
   const scaleRatio = Math.min(1, availableWidth / pageWidth, availableHeight / totalModalHeight);
 
-  const fontStack =
+  // Simple, clean sans-serif font stack
+  const simpleFont = "'Plus Jakarta Sans', 'Poppins', system-ui, -apple-system, sans-serif";
+  const coverFont =
     "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif";
 
-  const statusText = NO_MESSAGES[Math.min(noAttempts, NO_MESSAGES.length - 1)];
-  const noButtonText = NO_BUTTON_LABELS[Math.min(noAttempts, NO_BUTTON_LABELS.length - 1)];
+  const statusText =
+    noAttempts === 0
+      ? ''
+      : NO_MESSAGES[((noAttempts - 1) % (NO_MESSAGES.length - 1)) + 1];
 
   // Smooth, clean ivory stationery with zero wrinkles
   const smoothPaperStyle = {
@@ -234,9 +244,9 @@ export default function GreetingCardModal({
             position: 'absolute',
             top: '-50px',
             right: 0,
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
+            width: '38px',
+            height: '38px',
+            borderRadius: '8px',
             backgroundColor: 'rgba(255, 255, 255, 0.22)',
             border: '1px solid rgba(255, 255, 255, 0.35)',
             color: '#ffffff',
@@ -281,7 +291,7 @@ export default function GreetingCardModal({
             }}
           >
             {/* ========================================================
-                FRONT FACE: CLEAN COVER ("A COFFEE / INVITE FOR U")
+                FRONT FACE: COVER
                 ======================================================== */}
             <div
               style={{
@@ -356,24 +366,9 @@ export default function GreetingCardModal({
                   strokeWidth="1.1"
                 />
                 <circle cx={pageWidth - 28} cy={pageHeight - 28} r="1.5" fill="rgba(145, 120, 90, 0.72)" />
-
-                <path
-                  d={`M ${pageWidth / 2 - 20},42 Q ${pageWidth / 2},35 ${pageWidth / 2 + 20},42`}
-                  fill="none"
-                  stroke="rgba(145, 120, 90, 0.45)"
-                  strokeWidth="1"
-                />
-                <circle cx={pageWidth / 2} cy="38" r="2" fill="rgba(145, 120, 90, 0.6)" />
-                <path
-                  d={`M ${pageWidth / 2 - 20},${pageHeight - 42} Q ${pageWidth / 2},${pageHeight - 35} ${pageWidth / 2 + 20},${pageHeight - 42}`}
-                  fill="none"
-                  stroke="rgba(145, 120, 90, 0.45)"
-                  strokeWidth="1"
-                />
-                <circle cx={pageWidth / 2} cy={pageHeight - 38} r="2" fill="rgba(145, 120, 90, 0.6)" />
               </svg>
 
-              {/* Stacked Editorial Cover Typography */}
+              {/* Stacked Cover Typography */}
               <div
                 style={{
                   display: 'flex',
@@ -399,7 +394,7 @@ export default function GreetingCardModal({
                 >
                   <span
                     style={{
-                      fontFamily: fontStack,
+                      fontFamily: coverFont,
                       fontSize: '25px',
                       fontWeight: '400',
                       letterSpacing: '2.5px',
@@ -413,7 +408,7 @@ export default function GreetingCardModal({
                   </span>
                   <span
                     style={{
-                      fontFamily: fontStack,
+                      fontFamily: coverFont,
                       fontSize: '48px',
                       fontWeight: '400',
                       letterSpacing: '3.5px',
@@ -438,7 +433,7 @@ export default function GreetingCardModal({
                 >
                   <span
                     style={{
-                      fontFamily: fontStack,
+                      fontFamily: coverFont,
                       fontSize: '48px',
                       fontWeight: '400',
                       letterSpacing: '3.5px',
@@ -451,7 +446,7 @@ export default function GreetingCardModal({
                   </span>
                   <span
                     style={{
-                      fontFamily: fontStack,
+                      fontFamily: coverFont,
                       fontSize: '20px',
                       fontWeight: '400',
                       letterSpacing: '2px',
@@ -468,10 +463,10 @@ export default function GreetingCardModal({
 
                 <p
                   style={{
-                    fontFamily: fontStack,
-                    fontSize: '13px',
-                    fontStyle: 'italic',
-                    letterSpacing: '1.5px',
+                    fontFamily: simpleFont,
+                    fontSize: '12.5px',
+                    fontWeight: '500',
+                    letterSpacing: '1.2px',
                     color: '#8c6d4e',
                     margin: '20px 0 0 0'
                   }}
@@ -492,9 +487,9 @@ export default function GreetingCardModal({
               >
                 <span
                   style={{
-                    fontFamily: fontStack,
-                    fontSize: '11px',
-                    letterSpacing: '2.5px',
+                    fontFamily: simpleFont,
+                    fontSize: '10.5px',
+                    letterSpacing: '2px',
                     textTransform: 'uppercase',
                     color: 'rgba(120, 95, 70, 0.78)'
                   }}
@@ -505,7 +500,7 @@ export default function GreetingCardModal({
             </div>
 
             {/* ========================================================
-                BACK FACE: SINGLE-PAGE INVITATION + DETAILS + YES / NO
+                BACK FACE: HI BELLA + MESSAGE + DETAILS + ACCEPT / DECLINE
                 ======================================================== */}
             <div
               style={{
@@ -526,13 +521,14 @@ export default function GreetingCardModal({
                 boxShadow: isHovered
                   ? '0 26px 58px rgba(0, 0, 0, 0.52)'
                   : '0 20px 46px rgba(0, 0, 0, 0.44)',
-                padding: '32px 28px 24px 28px',
+                padding: '38px 30px 26px 30px',
                 boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: 'center',
+                alignItems: 'stretch',
                 justifyContent: 'space-between',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                fontFamily: simpleFont
               }}
             >
               {/* Clean Border & Corner Accents SVG */}
@@ -581,220 +577,168 @@ export default function GreetingCardModal({
 
               {!hasAccepted ? (
                 <>
-                  {/* Top Header */}
-                  <div style={{ textAlign: 'center', zIndex: 2, marginTop: '4px' }}>
+                  {/* Main Content Block (Left-aligned greeting + message + details) */}
+                  <div style={{ zIndex: 2, marginTop: '12px' }}>
+                    <p
+                      style={{
+                        fontFamily: simpleFont,
+                        fontSize: '20px',
+                        fontWeight: '600',
+                        color: '#3b2416',
+                        textAlign: 'left',
+                        margin: '0 0 12px 0'
+                      }}
+                    >
+                      Hi {recipient},
+                    </p>
+
+                    <p
+                      style={{
+                        fontFamily: simpleFont,
+                        fontSize: '13.5px',
+                        fontWeight: '400',
+                        lineHeight: '1.65',
+                        color: '#3a2f27',
+                        textAlign: 'left',
+                        margin: '0 0 20px 0'
+                      }}
+                    >
+                      Legitly I want to invite you out for coffee or just hang out to places as part of wanting to get to know you more and having to hang out too, kasi  wala lng gusto ko bakit ba. So can I ask you out?
+                    </p>
+
+                    {/* Clean Details Box */}
                     <div
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(184, 146, 106, 0.14)',
-                        border: '1px solid rgba(184, 146, 106, 0.42)',
-                        color: '#6b3e26',
-                        marginBottom: '8px'
+                        width: '100%',
+                        padding: '11px 14px',
+                        border: '1px dashed rgba(155, 125, 92, 0.52)',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(248, 244, 236, 0.72)',
+                        textAlign: 'left',
+                        fontFamily: simpleFont,
+                        fontSize: '12.5px',
+                        lineHeight: '1.75',
+                        color: '#4c3828',
+                        boxSizing: 'border-box'
                       }}
                     >
-                      <Coffee size={16} />
-                    </div>
-                    <p
-                      style={{
-                        fontFamily: fontStack,
-                        fontSize: '10.5px',
-                        fontWeight: '600',
-                        textTransform: 'uppercase',
-                        letterSpacing: '4px',
-                        color: '#8c6d4e',
-                        margin: 0
-                      }}
-                    >
-                      A Coffee Invitation
-                    </p>
-                  </div>
-
-                  {/* Short Message for Bella */}
-                  <div
-                    style={{
-                      textAlign: 'center',
-                      zIndex: 2,
-                      fontFamily: fontStack,
-                      color: '#2d2119',
-                      marginTop: '6px'
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontSize: '21px',
-                        fontStyle: 'italic',
-                        fontWeight: '600',
-                        color: '#6b3e26',
-                        margin: '0 0 8px 0'
-                      }}
-                    >
-                      Hey {recipient},
-                    </p>
-                    <p
-                      style={{
-                        fontSize: '15.5px',
-                        fontStyle: 'italic',
-                        lineHeight: '1.52',
-                        margin: 0,
-                        maxWidth: '256px'
-                      }}
-                    >
-                      Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.
-                    </p>
-                  </div>
-
-                  {/* Clean Details Ticket: When & Where only (Treat removed) */}
-                  <div
-                    style={{
-                      zIndex: 2,
-                      width: '100%',
-                      maxWidth: '258px',
-                      padding: '10px 14px',
-                      border: '1px dashed rgba(155, 125, 92, 0.5)',
-                      backgroundColor: 'rgba(248, 244, 236, 0.7)',
-                      textAlign: 'left',
-                      fontFamily: fontStack,
-                      fontSize: '13.5px',
-                      lineHeight: '1.8',
-                      color: '#4c3828',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <div>
-                      <strong
-                        style={{
-                          letterSpacing: '1.5px',
-                          textTransform: 'uppercase',
-                          fontSize: '10px',
-                          color: '#8c6d4e',
-                          display: 'inline-block',
-                          width: '54px'
-                        }}
-                      >
-                        When:
-                      </strong>
-                      <span style={{ fontStyle: 'italic' }}>Dec 28, 2026 (Monday)</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                      <strong
-                        style={{
-                          letterSpacing: '1.5px',
-                          textTransform: 'uppercase',
-                          fontSize: '10px',
-                          color: '#8c6d4e',
-                          display: 'inline-block',
-                          width: '54px',
-                          flexShrink: 0
-                        }}
-                      >
-                        Where:
-                      </strong>
-                      <span
-                        style={{
-                          flex: 1,
-                          borderBottom: '1px solid rgba(140, 109, 78, 0.45)',
-                          height: '13px'
-                        }}
-                      />
+                      <div>
+                        <strong
+                          style={{
+                            letterSpacing: '0.8px',
+                            textTransform: 'uppercase',
+                            fontSize: '10.5px',
+                            color: '#8c6d4e',
+                            display: 'inline-block',
+                            width: '54px'
+                          }}
+                        >
+                          When:
+                        </strong>
+                        <span style={{ fontWeight: '500' }}>Dec 28, 2027 | Monday</span>
+                      </div>
+                      <div>
+                        <strong
+                          style={{
+                            letterSpacing: '0.8px',
+                            textTransform: 'uppercase',
+                            fontSize: '10.5px',
+                            color: '#8c6d4e',
+                            display: 'inline-block',
+                            width: '54px'
+                          }}
+                        >
+                          Where:
+                        </strong>
+                        <span style={{ fontWeight: '500' }}>Coffee Capsule and others</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Question + Growing YES + Resting NO */}
+                  {/* Side-by-side Accept & Decline buttons (rounded edges, not pills) */}
                   <div
                     style={{
-                      position: 'relative',
-                      width: '100%',
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
                       zIndex: 6,
-                      marginTop: '4px'
+                      marginTop: '14px'
                     }}
                   >
-                    <h2
+                    <div
                       style={{
-                        fontFamily: fontStack,
-                        fontSize: '19px',
-                        fontWeight: '600',
-                        fontStyle: 'italic',
-                        color: '#2b1d14',
-                        margin: '0 0 12px 0',
-                        textAlign: 'center'
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '12px',
+                        width: '100%'
                       }}
                     >
-                      Will you go with me?
-                    </h2>
-
-                    <button
-                      onClick={handleAcceptYes}
-                      style={{
-                        padding: '10px 26px',
-                        borderRadius: '9999px',
-                        background: 'linear-gradient(135deg, #5c3222 0%, #804a30 100%)',
-                        border: '1.5px solid rgba(212, 175, 95, 0.85)',
-                        boxShadow: '0 8px 20px rgba(92, 50, 34, 0.30)',
-                        color: '#fcfaf5',
-                        fontFamily: fontStack,
-                        fontSize: '14.5px',
-                        fontWeight: '600',
-                        letterSpacing: '0.8px',
-                        cursor: 'pointer',
-                        transform: `scale(${yesScale})`,
-                        transformOrigin: 'center center',
-                        transition:
-                          'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease',
-                        zIndex: 6,
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      Yes, let&apos;s go!
-                    </button>
-
-                    {/* Initial resting No button */}
-                    {noPos === null ? (
                       <button
-                        onMouseEnter={dodgeNoButton}
-                        onPointerDown={(e) => {
-                          if (e.pointerType === 'touch') dodgeNoButton(e);
-                        }}
-                        onClick={dodgeNoButton}
-                        onFocus={dodgeNoButton}
+                        onClick={handleAccept}
                         style={{
-                          marginTop: '10px',
-                          padding: '6px 22px',
-                          borderRadius: '9999px',
-                          backgroundColor: '#f5efe4',
-                          border: '1px solid rgba(155, 130, 102, 0.55)',
-                          color: '#6e5c4a',
-                          fontFamily: fontStack,
-                          fontSize: '13px',
-                          fontWeight: '500',
-                          letterSpacing: '0.6px',
+                          padding: '10px 24px',
+                          borderRadius: '8px',
+                          background: 'linear-gradient(135deg, #5c3222 0%, #7d482f 100%)',
+                          border: '1px solid #d4af5f',
+                          boxShadow: '0 6px 16px rgba(92, 50, 34, 0.25)',
+                          color: '#fcfaf5',
+                          fontFamily: simpleFont,
+                          fontSize: '14px',
+                          fontWeight: '600',
+                          letterSpacing: '0.3px',
                           cursor: 'pointer',
-                          userSelect: 'none',
-                          touchAction: 'manipulation',
-                          zIndex: 15
+                          transform: `scale(${acceptScale})`,
+                          transformOrigin: 'center center',
+                          transition:
+                            'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease',
+                          zIndex: 6,
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        {noButtonText}
+                        Accept
                       </button>
-                    ) : (
-                      <div style={{ height: '30px', marginTop: '10px' }} />
-                    )}
 
-                    {/* Playful dodge message */}
-                    <div style={{ minHeight: '18px', marginTop: '4px', textAlign: 'center' }}>
+                      {/* Decline stays beside Accept until first click/hover, then runs away */}
+                      {noPos === null && (
+                        <button
+                          onMouseEnter={dodgeNoButton}
+                          onPointerDown={(e) => {
+                            if (e.pointerType === 'touch') dodgeNoButton(e);
+                          }}
+                          onClick={dodgeNoButton}
+                          onFocus={dodgeNoButton}
+                          style={{
+                            padding: '10px 22px',
+                            borderRadius: '8px',
+                            backgroundColor: '#f4eee2',
+                            border: '1px solid rgba(155, 130, 102, 0.55)',
+                            color: '#5a4a3c',
+                            fontFamily: simpleFont,
+                            fontSize: '14px',
+                            fontWeight: '500',
+                            letterSpacing: '0.3px',
+                            cursor: 'pointer',
+                            userSelect: 'none',
+                            touchAction: 'manipulation',
+                            zIndex: 15,
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          Decline
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Playful Tagalog message after trying Decline */}
+                    <div style={{ minHeight: '22px', marginTop: '14px', textAlign: 'center' }}>
                       {statusText && (
                         <p
                           style={{
-                            fontFamily: fontStack,
-                            fontSize: '12px',
-                            fontStyle: 'italic',
+                            fontFamily: simpleFont,
+                            fontSize: '12.5px',
+                            fontWeight: '600',
                             color: '#8b261e',
                             margin: 0
                           }}
@@ -805,7 +749,7 @@ export default function GreetingCardModal({
                     </div>
                   </div>
 
-                  {/* Runaway NO Button once dodged — stays inside card borders */}
+                  {/* Runaway Decline Button once triggered */}
                   {noPos !== null && (
                     <button
                       onMouseEnter={dodgeNoButton}
@@ -818,26 +762,25 @@ export default function GreetingCardModal({
                         position: 'absolute',
                         left: `${noPos.x}px`,
                         top: `${noPos.y}px`,
-                        padding: '6px 16px',
-                        borderRadius: '9999px',
+                        padding: '9px 20px',
+                        borderRadius: '8px',
                         backgroundColor: '#faf6ee',
                         border: '1px solid rgba(155, 130, 102, 0.65)',
                         boxShadow: '0 6px 14px rgba(60, 42, 26, 0.16)',
-                        color: '#6e5c4a',
-                        fontFamily: fontStack,
-                        fontSize: '12.5px',
+                        color: '#5a4a3c',
+                        fontFamily: simpleFont,
+                        fontSize: '13.5px',
                         fontWeight: '500',
-                        letterSpacing: '0.5px',
                         cursor: 'pointer',
                         userSelect: 'none',
                         touchAction: 'manipulation',
                         zIndex: 25,
                         whiteSpace: 'nowrap',
                         transition:
-                          'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                          'left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)'
                       }}
                     >
-                      {noButtonText}
+                      Decline
                     </button>
                   )}
                 </>
@@ -857,17 +800,17 @@ export default function GreetingCardModal({
                 >
                   <div
                     style={{
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #5c3222 0%, #804a30 100%)',
-                      border: '2px solid rgba(212, 175, 95, 0.9)',
+                      width: '50px',
+                      height: '50px',
+                      borderRadius: '12px',
+                      background: 'linear-gradient(135deg, #5c3222 0%, #7d482f 100%)',
+                      border: '1.5px solid #d4af5f',
                       color: '#fcfaf5',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       marginBottom: '16px',
-                      boxShadow: '0 10px 24px rgba(92, 50, 34, 0.26)'
+                      boxShadow: '0 10px 22px rgba(92, 50, 34, 0.24)'
                     }}
                   >
                     <Coffee size={24} />
@@ -875,11 +818,11 @@ export default function GreetingCardModal({
 
                   <p
                     style={{
-                      fontFamily: fontStack,
+                      fontFamily: simpleFont,
                       fontSize: '11px',
                       fontWeight: '600',
                       textTransform: 'uppercase',
-                      letterSpacing: '4.5px',
+                      letterSpacing: '3px',
                       color: '#8c6d4e',
                       margin: '0 0 8px 0'
                     }}
@@ -889,50 +832,46 @@ export default function GreetingCardModal({
 
                   <h2
                     style={{
-                      fontFamily: fontStack,
-                      fontSize: '31px',
-                      fontWeight: '600',
-                      fontStyle: 'italic',
-                      color: '#5c3222',
-                      lineHeight: '1.15',
-                      margin: '0 0 14px 0'
+                      fontFamily: simpleFont,
+                      fontSize: '26px',
+                      fontWeight: '700',
+                      color: '#4b2819',
+                      lineHeight: '1.2',
+                      margin: '0 0 12px 0'
                     }}
                   >
-                    Yay, you said yes!
+                    Yay, you accepted!
                   </h2>
 
                   <p
                     style={{
-                      fontFamily: fontStack,
-                      fontSize: '15.5px',
-                      fontStyle: 'italic',
-                      lineHeight: '1.55',
-                      color: '#3a2b20',
-                      margin: '0 0 22px 0',
+                      fontFamily: simpleFont,
+                      fontSize: '13.5px',
+                      lineHeight: '1.6',
+                      color: '#3a2f27',
+                      margin: '0 0 20px 0',
                       maxWidth: '240px'
                     }}
                   >
-                    See you on Monday, Dec 28, 2026, {recipient}. Just tell me where you&apos;d like to go!
+                    See you on Dec 28, 2027 (Monday) at Coffee Capsule and others, {recipient}!
                   </p>
 
                   <div>
                     <p
                       style={{
-                        fontFamily: fontStack,
-                        fontSize: '13px',
-                        fontStyle: 'italic',
+                        fontFamily: simpleFont,
+                        fontSize: '12px',
                         color: '#6e6052',
                         margin: '0 0 2px 0'
                       }}
                     >
-                      Sincerely yours,
+                      From,
                     </p>
                     <h3
                       style={{
-                        fontFamily: fontStack,
-                        fontSize: '28px',
-                        fontWeight: 'bold',
-                        fontStyle: 'italic',
+                        fontFamily: simpleFont,
+                        fontSize: '22px',
+                        fontWeight: '700',
                         color: '#8b261e',
                         margin: 0
                       }}
@@ -948,17 +887,19 @@ export default function GreetingCardModal({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      fontFamily: fontStack,
+                      fontFamily: simpleFont,
                       fontSize: '11px',
-                      letterSpacing: '1px',
+                      fontWeight: '500',
+                      letterSpacing: '0.8px',
                       textTransform: 'uppercase',
                       color: '#8c765e',
                       cursor: 'pointer',
-                      padding: '4px 10px'
+                      padding: '5px 10px',
+                      borderRadius: '6px'
                     }}
                   >
                     <RotateCcw size={11} />
-                    <span>Replay invite</span>
+                    <span>Replay</span>
                   </button>
                 </div>
               )}
@@ -967,9 +908,9 @@ export default function GreetingCardModal({
               <div style={{ textAlign: 'center', zIndex: 2, marginTop: '4px', pointerEvents: 'none' }}>
                 <span
                   style={{
-                    fontFamily: fontStack,
-                    fontSize: '10.5px',
-                    letterSpacing: '2px',
+                    fontFamily: simpleFont,
+                    fontSize: '10px',
+                    letterSpacing: '1.8px',
                     textTransform: 'uppercase',
                     color: 'rgba(120, 95, 70, 0.7)'
                   }}
@@ -981,7 +922,7 @@ export default function GreetingCardModal({
           </div>
         </div>
 
-        {/* Clean Close Button below (Open/Close Invite button removed per request) */}
+        {/* Clean Close Button below (rounded edges, not round) */}
         <div
           style={{
             marginTop: '18px',
@@ -994,23 +935,24 @@ export default function GreetingCardModal({
             onClick={handleCloseModal}
             style={{
               padding: '10px 24px',
-              borderRadius: '9999px',
+              borderRadius: '8px',
               backgroundColor: '#fdfbf7',
-              border: '1.5px solid rgba(160, 138, 110, 0.65)',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
+              border: '1px solid rgba(160, 138, 110, 0.7)',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
               color: '#4a3d31',
+              fontFamily: simpleFont,
               fontSize: '13px',
               fontWeight: '600',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              minHeight: '42px',
+              minHeight: '40px',
               transition: 'background-color 0.15s ease, transform 0.1s ease'
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = '#f1e8d9';
-              e.currentTarget.style.transform = 'scale(1.03)';
+              e.currentTarget.style.transform = 'scale(1.02)';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.backgroundColor = '#fdfbf7';

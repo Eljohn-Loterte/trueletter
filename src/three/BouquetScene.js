@@ -33,7 +33,7 @@ export class BouquetScene {
       showGiftTag: true,       // Coffee invitation card pops out and is clickable!
       autoRotate: false,
       recipient: 'Bella',
-      giftMessage: 'Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.',
+      giftMessage: 'Legitly I want to invite you out for coffee or just hang out to places as part of wanting to get to know you more and having to hang out too, kasi  wala lng gusto ko bakit ba. So can I ask you out?',
       sender: 'Eljohn',
       onOpenLetter: null,
       ...options
@@ -183,7 +183,7 @@ export class BouquetScene {
     // 7. Interactive 3D Coffee Invitation Card (Pops out in front, clickable!)
     this.giftTag = createGiftTag(
       this.options.recipient || 'Bella',
-      this.options.giftMessage || 'Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.',
+      this.options.giftMessage || 'Legitly I want to invite you out for coffee or just hang out to places as part of wanting to get to know you more and having to hang out too, kasi  wala lng gusto ko bakit ba. So can I ask you out?',
       this.options.sender || 'Eljohn'
     );
     this.giftTag.group.visible = this.options.showGiftTag !== false;

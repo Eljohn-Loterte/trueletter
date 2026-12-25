@@ -18,9 +18,9 @@ const DEFAULT_PERFECT_SETTINGS = {
   showParticles: true,     // Subtle fairy dust sparkles
   showGiftTag: true,       // 3D Coffee Invitation card pops out in front
   autoRotate: false,       // Free orbit controls
-  recipient: 'Bella',      // Hey Bella
-  giftMessage: `Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.`,
-  sender: 'Eljohn'         // Sincerely yours, Eljohn
+  recipient: 'Bella',      // Hi Bella
+  giftMessage: `Legitly I want to invite you out for coffee or just hang out to places as part of wanting to get to know you more and having to hang out too, kasi  wala lng gusto ko bakit ba. So can I ask you out?`,
+  sender: 'Eljohn'         // From Eljohn
 };
 
 export default function App() {
