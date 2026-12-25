@@ -9,11 +9,11 @@ import { soundManager } from './utils/audioSynth.js';
 // Refreshed botanical bouquet (Sunflowers, Blue Hydrangeas, Peonies, Dahlias, Anemones, Poppies, Pampas & Eucalyptus)
 // Pearl-ivory white wrapper + warm latte-champagne ribbon + interactive coffee invitation letter
 const DEFAULT_PERFECT_SETTINGS = {
-  roseColor: '#f7b2a3',    // Warm blush-peach accent (drawer compatibility)
+  roseColor: '#c8102e',    // Deep crimson red for the single accent rose
   wrapColor: '#faf8f3',    // Luminous pearl-ivory white linen-silk cover
   accentColor: '#d4af5f',  // Champagne metallic gold borders & accent stripes
   ribbonColor: '#b8926a',  // Warm latte-champagne satin ribbon bow
-  roseCount: 13,           // 13 fresh botanical blooms in 5-tier arrangement
+  roseCount: 14,           // 14 blooms (13 botanical + 1 red rose accent)
   showFauna: true,         // Hummingbirds & butterflies
   showParticles: true,     // Subtle fairy dust sparkles
   showGiftTag: true,       // 3D Coffee Invitation card pops out in front

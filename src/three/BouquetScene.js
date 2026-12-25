@@ -23,11 +23,11 @@ export class BouquetScene {
   constructor(container, options = {}) {
     this.container = container;
     this.options = {
-      roseColor: '#f7b2a3',    // Warm blush-peach accent (legacy drawer compatibility)
+      roseColor: '#c8102e',    // Deep crimson red for the single accent rose
       wrapColor: '#faf8f3',    // Luminous pearl-ivory white silk linen cover
       accentColor: '#d4af5f',  // Champagne metallic gold borders & accents
       ribbonColor: '#b8926a',  // Warm latte-champagne satin ribbon
-      roseCount: 13,           // 13 fresh botanical blooms in 5-tier arrangement
+      roseCount: 14,           // 14 blooms (13 botanical + 1 red rose accent)
       showFauna: true,
       showParticles: false,    // Turned off intrusive floating flakes
       showGiftTag: true,       // Coffee invitation card pops out and is clickable!
@@ -194,7 +194,7 @@ export class BouquetScene {
     // Refreshed luxury botanical bouquet keeping the hero Sunflowers,
     // replacing all other blooms with Hydrangeas, Peonies, Dahlias, Anemones, and Iceland Poppies!
     const waistY = this.wrappingMesh.userData.waistY || -1.35;
-    const count = this.options.roseCount || 13;
+    const count = this.options.roseCount || 14;
 
     const flowerConfigs = [
       // --- TIER 5: TOP CROWN (Sunflowers kept in exact place!) ---
@@ -230,7 +230,9 @@ export class BouquetScene {
       // Front right soft coral-peach Iceland Poppy
       { x: 0.88,  y: 1.88, z: 0.40,  rx: 0.56, ry: 0.30,  scale: 1.04, type: 'poppy', color: '#eb9d7e' },
       // Front left mini sky-blue Hydrangea puff
-      { x: -0.88, y: 1.86, z: 0.40,  rx: 0.56, ry: -0.30, scale: 1.08, type: 'hydrangea', color: '#a7c2ee' }
+      { x: -0.88, y: 1.86, z: 0.40,  rx: 0.56, ry: -0.30, scale: 1.08, type: 'hydrangea', color: '#a7c2ee' },
+      // Single velvet crimson Red Rose focal accent tucked cleanly below secondary sunflower
+      { x: -0.62, y: 2.38, z: 0.12,  rx: 0.50, ry: -0.20, scale: 1.04, type: 'red_rose', color: '#c8102e' }
     ];
 
     const actualCount = Math.min(count, flowerConfigs.length);

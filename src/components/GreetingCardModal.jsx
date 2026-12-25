@@ -191,10 +191,8 @@ export default function GreetingCardModal({
     "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif";
   const coverFont = elegantFont;
 
-  const statusText =
-    noAttempts === 0
-      ? ''
-      : NO_MESSAGES[((noAttempts - 1) % (NO_MESSAGES.length - 1)) + 1];
+  // Sequential messages — stops permanently at the last message ("ACCEPTTT NGANIII!")
+  const statusText = NO_MESSAGES[Math.min(noAttempts, NO_MESSAGES.length - 1)];
 
   // Smooth, clean ivory stationery with zero wrinkles
   const smoothPaperStyle = {
