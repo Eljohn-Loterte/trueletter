@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { X, ArrowLeft, Coffee } from 'lucide-react';
+import { X, Coffee, RotateCcw } from 'lucide-react';
 import { soundManager } from '../utils/audioSynth.js';
 
 const NO_MESSAGES = [
@@ -154,14 +154,17 @@ export default function GreetingCardModal({
 
   if (!isOpen) return null;
 
-  const handleToggleFlip = () => {
+  const handleOpenCard = () => {
+    // Only allow flipping from the front cover; once on the letter page, flip is locked
     if (!isFlipped) {
       soundManager.playChime(784);
       setIsFlipped(true);
-    } else {
-      soundManager.playChime(587);
-      setIsFlipped(false);
     }
+  };
+
+  const handleFlipBack = () => {
+    soundManager.playChime(587);
+    setIsFlipped(false);
   };
 
   const handleCloseModal = () => {
@@ -267,7 +270,7 @@ export default function GreetingCardModal({
           onMouseLeave={() => setIsHovered(false)}
         >
           <div
-            onClick={handleToggleFlip}
+            onClick={handleOpenCard}
             style={{
               position: 'relative',
               width: '100%',
@@ -277,7 +280,7 @@ export default function GreetingCardModal({
               WebkitTransformStyle: 'preserve-3d',
               transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
               transition: 'transform 0.78s cubic-bezier(0.25, 1, 0.35, 1)',
-              cursor: 'pointer'
+              cursor: isFlipped ? 'default' : 'pointer'
             }}
           >
             {/* ========================================================
@@ -829,64 +832,53 @@ export default function GreetingCardModal({
                 </div>
               )}
 
-              {/* Subtle flip-back prompt */}
-              <div style={{ textAlign: 'center', zIndex: 2, marginTop: '4px', pointerEvents: 'none' }}>
-                <span
-                  style={{
-                    fontFamily: elegantFont,
-                    fontSize: '10.5px',
-                    letterSpacing: '2px',
-                    textTransform: 'uppercase',
-                    color: 'rgba(120, 95, 70, 0.7)'
-                  }}
-                >
-                  tap card to flip back ↺
-                </span>
-              </div>
             </div>
           </div>
         </div>
 
-        {/* Clean Close Button below (rounded edges, not round) */}
+        {/* Flip Back Button below (replaces redundant Close button since X is at top-right) */}
         <div
           style={{
             marginTop: '18px',
+            minHeight: '42px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
           }}
         >
-          <button
-            onClick={handleCloseModal}
-            style={{
-              padding: '10px 24px',
-              borderRadius: '8px',
-              backgroundColor: '#fdfbf7',
-              border: '1px solid rgba(160, 138, 110, 0.7)',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
-              color: '#4a3d31',
-              fontFamily: elegantFont,
-              fontSize: '14px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              minHeight: '40px',
-              transition: 'background-color 0.15s ease, transform 0.1s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#f1e8d9';
-              e.currentTarget.style.transform = 'scale(1.02)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#fdfbf7';
-              e.currentTarget.style.transform = 'scale(1)';
-            }}
-          >
-            <ArrowLeft size={14} />
-            <span>Close</span>
-          </button>
+          {isFlipped && (
+            <button
+              onClick={handleFlipBack}
+              style={{
+                padding: '10px 24px',
+                borderRadius: '8px',
+                backgroundColor: '#fdfbf7',
+                border: '1px solid rgba(160, 138, 110, 0.7)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
+                color: '#4a3d31',
+                fontFamily: elegantFont,
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                minHeight: '40px',
+                transition: 'background-color 0.15s ease, transform 0.1s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#f1e8d9';
+                e.currentTarget.style.transform = 'scale(1.02)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#fdfbf7';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            >
+              <RotateCcw size={14} />
+              <span>Flip Back</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
