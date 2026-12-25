@@ -186,10 +186,10 @@ export default function GreetingCardModal({
   const availableHeight = Math.max(260, windowHeight - 36);
   const scaleRatio = Math.min(1, availableWidth / pageWidth, availableHeight / totalModalHeight);
 
-  // Simple, clean sans-serif font stack
-  const simpleFont = "'Plus Jakarta Sans', 'Poppins', system-ui, -apple-system, sans-serif";
-  const coverFont =
+  // Elegant high-contrast serif font stack (Orchid / Bodoni / Cormorant Garamond)
+  const elegantFont =
     "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif";
+  const coverFont = elegantFont;
 
   const statusText =
     noAttempts === 0
@@ -460,19 +460,6 @@ export default function GreetingCardModal({
                     FOR U
                   </span>
                 </div>
-
-                <p
-                  style={{
-                    fontFamily: simpleFont,
-                    fontSize: '12.5px',
-                    fontWeight: '500',
-                    letterSpacing: '1.2px',
-                    color: '#8c6d4e',
-                    margin: '20px 0 0 0'
-                  }}
-                >
-                  For {recipient}
-                </p>
               </div>
 
               <div
@@ -487,9 +474,9 @@ export default function GreetingCardModal({
               >
                 <span
                   style={{
-                    fontFamily: simpleFont,
-                    fontSize: '10.5px',
-                    letterSpacing: '2px',
+                    fontFamily: elegantFont,
+                    fontSize: '11px',
+                    letterSpacing: '2.5px',
                     textTransform: 'uppercase',
                     color: 'rgba(120, 95, 70, 0.78)'
                   }}
@@ -528,7 +515,7 @@ export default function GreetingCardModal({
                 alignItems: 'stretch',
                 justifyContent: 'space-between',
                 overflow: 'hidden',
-                fontFamily: simpleFont
+                fontFamily: elegantFont
               }}
             >
               {/* Clean Border & Corner Accents SVG */}
@@ -581,9 +568,10 @@ export default function GreetingCardModal({
                   <div style={{ zIndex: 2, marginTop: '12px' }}>
                     <p
                       style={{
-                        fontFamily: simpleFont,
-                        fontSize: '20px',
+                        fontFamily: elegantFont,
+                        fontSize: '25px',
                         fontWeight: '600',
+                        fontStyle: 'italic',
                         color: '#3b2416',
                         textAlign: 'left',
                         margin: '0 0 12px 0'
@@ -594,13 +582,14 @@ export default function GreetingCardModal({
 
                     <p
                       style={{
-                        fontFamily: simpleFont,
-                        fontSize: '13.5px',
+                        fontFamily: elegantFont,
+                        fontSize: '15.5px',
                         fontWeight: '400',
-                        lineHeight: '1.65',
-                        color: '#3a2f27',
+                        fontStyle: 'italic',
+                        lineHeight: '1.58',
+                        color: '#34271e',
                         textAlign: 'left',
-                        margin: '0 0 20px 0'
+                        margin: '0 0 18px 0'
                       }}
                     >
                       Legitly I want to invite you out for coffee or just hang out to places as part of wanting to get to know you more and having to hang out too, kasi  wala lng gusto ko bakit ba. So can I ask you out?
@@ -615,8 +604,8 @@ export default function GreetingCardModal({
                         borderRadius: '8px',
                         backgroundColor: 'rgba(248, 244, 236, 0.72)',
                         textAlign: 'left',
-                        fontFamily: simpleFont,
-                        fontSize: '12.5px',
+                        fontFamily: elegantFont,
+                        fontSize: '13.5px',
                         lineHeight: '1.75',
                         color: '#4c3828',
                         boxSizing: 'border-box'
@@ -625,9 +614,9 @@ export default function GreetingCardModal({
                       <div>
                         <strong
                           style={{
-                            letterSpacing: '0.8px',
+                            letterSpacing: '1.2px',
                             textTransform: 'uppercase',
-                            fontSize: '10.5px',
+                            fontSize: '10px',
                             color: '#8c6d4e',
                             display: 'inline-block',
                             width: '54px'
@@ -635,14 +624,14 @@ export default function GreetingCardModal({
                         >
                           When:
                         </strong>
-                        <span style={{ fontWeight: '500' }}>Dec 28, 2027 | Monday</span>
+                        <span style={{ fontStyle: 'italic', fontWeight: '500' }}>Dec 28, 2027 | Monday</span>
                       </div>
                       <div>
                         <strong
                           style={{
-                            letterSpacing: '0.8px',
+                            letterSpacing: '1.2px',
                             textTransform: 'uppercase',
-                            fontSize: '10.5px',
+                            fontSize: '10px',
                             color: '#8c6d4e',
                             display: 'inline-block',
                             width: '54px'
@@ -650,7 +639,7 @@ export default function GreetingCardModal({
                         >
                           Where:
                         </strong>
-                        <span style={{ fontWeight: '500' }}>Coffee Capsule and others</span>
+                        <span style={{ fontStyle: 'italic', fontWeight: '500' }}>Coffee Capsule and others</span>
                       </div>
                     </div>
                   </div>
@@ -684,10 +673,10 @@ export default function GreetingCardModal({
                           border: '1px solid #d4af5f',
                           boxShadow: '0 6px 16px rgba(92, 50, 34, 0.25)',
                           color: '#fcfaf5',
-                          fontFamily: simpleFont,
-                          fontSize: '14px',
+                          fontFamily: elegantFont,
+                          fontSize: '15px',
                           fontWeight: '600',
-                          letterSpacing: '0.3px',
+                          letterSpacing: '0.6px',
                           cursor: 'pointer',
                           transform: `scale(${acceptScale})`,
                           transformOrigin: 'center center',
@@ -715,10 +704,10 @@ export default function GreetingCardModal({
                             backgroundColor: '#f4eee2',
                             border: '1px solid rgba(155, 130, 102, 0.55)',
                             color: '#5a4a3c',
-                            fontFamily: simpleFont,
-                            fontSize: '14px',
+                            fontFamily: elegantFont,
+                            fontSize: '15px',
                             fontWeight: '500',
-                            letterSpacing: '0.3px',
+                            letterSpacing: '0.5px',
                             cursor: 'pointer',
                             userSelect: 'none',
                             touchAction: 'manipulation',
@@ -736,9 +725,10 @@ export default function GreetingCardModal({
                       {statusText && (
                         <p
                           style={{
-                            fontFamily: simpleFont,
-                            fontSize: '12.5px',
+                            fontFamily: elegantFont,
+                            fontSize: '14px',
                             fontWeight: '600',
+                            fontStyle: 'italic',
                             color: '#8b261e',
                             margin: 0
                           }}
@@ -768,8 +758,8 @@ export default function GreetingCardModal({
                         border: '1px solid rgba(155, 130, 102, 0.65)',
                         boxShadow: '0 6px 14px rgba(60, 42, 26, 0.16)',
                         color: '#5a4a3c',
-                        fontFamily: simpleFont,
-                        fontSize: '13.5px',
+                        fontFamily: elegantFont,
+                        fontSize: '14.5px',
                         fontWeight: '500',
                         cursor: 'pointer',
                         userSelect: 'none',
@@ -818,11 +808,11 @@ export default function GreetingCardModal({
 
                   <p
                     style={{
-                      fontFamily: simpleFont,
+                      fontFamily: elegantFont,
                       fontSize: '11px',
                       fontWeight: '600',
                       textTransform: 'uppercase',
-                      letterSpacing: '3px',
+                      letterSpacing: '4px',
                       color: '#8c6d4e',
                       margin: '0 0 8px 0'
                     }}
@@ -832,11 +822,12 @@ export default function GreetingCardModal({
 
                   <h2
                     style={{
-                      fontFamily: simpleFont,
-                      fontSize: '26px',
-                      fontWeight: '700',
+                      fontFamily: elegantFont,
+                      fontSize: '30px',
+                      fontWeight: '600',
+                      fontStyle: 'italic',
                       color: '#4b2819',
-                      lineHeight: '1.2',
+                      lineHeight: '1.18',
                       margin: '0 0 12px 0'
                     }}
                   >
@@ -845,9 +836,10 @@ export default function GreetingCardModal({
 
                   <p
                     style={{
-                      fontFamily: simpleFont,
-                      fontSize: '13.5px',
-                      lineHeight: '1.6',
+                      fontFamily: elegantFont,
+                      fontSize: '15.5px',
+                      fontStyle: 'italic',
+                      lineHeight: '1.58',
                       color: '#3a2f27',
                       margin: '0 0 20px 0',
                       maxWidth: '240px'
@@ -859,8 +851,9 @@ export default function GreetingCardModal({
                   <div>
                     <p
                       style={{
-                        fontFamily: simpleFont,
-                        fontSize: '12px',
+                        fontFamily: elegantFont,
+                        fontSize: '13px',
+                        fontStyle: 'italic',
                         color: '#6e6052',
                         margin: '0 0 2px 0'
                       }}
@@ -869,9 +862,10 @@ export default function GreetingCardModal({
                     </p>
                     <h3
                       style={{
-                        fontFamily: simpleFont,
-                        fontSize: '22px',
-                        fontWeight: '700',
+                        fontFamily: elegantFont,
+                        fontSize: '28px',
+                        fontWeight: 'bold',
+                        fontStyle: 'italic',
                         color: '#8b261e',
                         margin: 0
                       }}
@@ -887,10 +881,10 @@ export default function GreetingCardModal({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      fontFamily: simpleFont,
-                      fontSize: '11px',
+                      fontFamily: elegantFont,
+                      fontSize: '11.5px',
                       fontWeight: '500',
-                      letterSpacing: '0.8px',
+                      letterSpacing: '1px',
                       textTransform: 'uppercase',
                       color: '#8c765e',
                       cursor: 'pointer',
@@ -908,9 +902,9 @@ export default function GreetingCardModal({
               <div style={{ textAlign: 'center', zIndex: 2, marginTop: '4px', pointerEvents: 'none' }}>
                 <span
                   style={{
-                    fontFamily: simpleFont,
-                    fontSize: '10px',
-                    letterSpacing: '1.8px',
+                    fontFamily: elegantFont,
+                    fontSize: '10.5px',
+                    letterSpacing: '2px',
                     textTransform: 'uppercase',
                     color: 'rgba(120, 95, 70, 0.7)'
                   }}
@@ -940,8 +934,8 @@ export default function GreetingCardModal({
               border: '1px solid rgba(160, 138, 110, 0.7)',
               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
               color: '#4a3d31',
-              fontFamily: simpleFont,
-              fontSize: '13px',
+              fontFamily: elegantFont,
+              fontSize: '14px',
               fontWeight: '600',
               cursor: 'pointer',
               display: 'flex',

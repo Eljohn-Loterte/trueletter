@@ -197,40 +197,40 @@ export class BouquetScene {
     const count = this.options.roseCount || 13;
 
     const flowerConfigs = [
-      // --- TIER 5: TOP CROWN (Keep Crown Hero Sunflower dominating the apex!) ---
+      // --- TIER 5: TOP CROWN (Sunflowers kept in exact place!) ---
       { x: 0.0,   y: 4.15, z: -1.30, rx: 0.84, ry: 0.0,   scale: 1.42, type: 'sunflower' },
 
-      // --- TIER 4: HIGH UPPER STEP (Blue Hydrangeas, Secondary Sunflower, Ivory Anemone) ---
+      // --- TIER 4: HIGH UPPER STEP (Lifted modestly, kept clear of both sunflowers) ---
       // High right powdery blue Hydrangea cloud
-      { x: 1.50,  y: 3.30, z: -1.20, rx: 0.42, ry: 0.42,  scale: 1.15, type: 'hydrangea', color: '#7da6e6' },
-      // High left soft periwinkle Hydrangea cloud
-      { x: -1.52, y: 3.20, z: -1.18, rx: 0.42, ry: -0.42, scale: 1.10, type: 'hydrangea', color: '#9ab7ea' },
-      // Upper-mid left Radiant Sunflower (kept prominent & tilted forward at 45°)
+      { x: 1.50,  y: 3.48, z: -1.20, rx: 0.42, ry: 0.42,  scale: 1.15, type: 'hydrangea', color: '#7da6e6' },
+      // High left soft periwinkle Hydrangea cloud (behind secondary sunflower so it never covers it)
+      { x: -1.52, y: 3.38, z: -1.18, rx: 0.42, ry: -0.42, scale: 1.10, type: 'hydrangea', color: '#9ab7ea' },
+      // Upper-mid left Radiant Sunflower (UNMOVED)
       { x: -1.00, y: 3.22, z: -0.70, rx: 0.78, ry: -0.26, scale: 1.24, type: 'sunflower' },
       // High editorial Ivory Anemone with dark navy velvet eye
-      { x: 0.56,  y: 2.96, z: -0.68, rx: 0.48, ry: 0.16,  scale: 1.08, type: 'anemone' },
+      { x: 0.56,  y: 3.16, z: -0.68, rx: 0.48, ry: 0.16,  scale: 1.08, type: 'anemone' },
 
-      // --- TIER 3: MID-UPPER TIER (Ruffled Peonies & Fibonacci Dahlias) ---
+      // --- TIER 3: MID-UPPER TIER (Lifted slightly higher while staying below sunflowers) ---
       // Upper-right warm peach-blush Peony
-      { x: 1.42,  y: 2.66, z: -0.70, rx: 0.45, ry: 0.45,  scale: 1.08, type: 'peony', color: '#f7b2a3' },
+      { x: 1.42,  y: 2.92, z: -0.70, rx: 0.45, ry: 0.45,  scale: 1.08, type: 'peony', color: '#f7b2a3' },
       // Mid-upper right burnt-terracotta Dahlia
-      { x: 0.78,  y: 2.40, z: -0.38, rx: 0.50, ry: 0.25,  scale: 1.12, type: 'dahlia', color: '#c44d39' },
+      { x: 0.78,  y: 2.68, z: -0.38, rx: 0.50, ry: 0.25,  scale: 1.12, type: 'dahlia', color: '#c44d39' },
       // Mid-center creamy-blush centerpiece Peony
-      { x: -0.05, y: 2.26, z: -0.15, rx: 0.48, ry: 0.0,   scale: 1.14, type: 'peony', color: '#fbd1c6' },
-      // Mid-left velvety berry-terracotta Dahlia (tucked safely inside left cover!)
-      { x: -1.18, y: 2.12, z: -0.22, rx: 0.48, ry: -0.38, scale: 1.08, type: 'dahlia', color: '#a8424d' },
+      { x: -0.05, y: 2.56, z: -0.15, rx: 0.48, ry: 0.0,   scale: 1.14, type: 'peony', color: '#fbd1c6' },
+      // Mid-left velvety berry-terracotta Dahlia (tucked inside cover & below secondary sunflower)
+      { x: -1.18, y: 2.38, z: -0.22, rx: 0.48, ry: -0.38, scale: 1.08, type: 'dahlia', color: '#a8424d' },
 
       // --- TIER 2: MID-FRONT TIER ---
       // Mid-right papery tangerine-apricot Iceland Poppy
-      { x: 1.38,  y: 2.02, z: -0.08, rx: 0.52, ry: 0.48,  scale: 1.08, type: 'poppy', color: '#f28c4b' },
+      { x: 1.38,  y: 2.30, z: -0.08, rx: 0.52, ry: 0.48,  scale: 1.08, type: 'poppy', color: '#f28c4b' },
 
-      // --- TIER 1: FRONT SHOWCASE STEP (Framing the coffee invitation card) ---
+      // --- TIER 1: FRONT SHOWCASE STEP (Lifted nicely without blocking sunflowers) ---
       // Front center crisp Ivory Anemone
-      { x: 0.0,   y: 1.66, z: 0.40,  rx: 0.56, ry: 0.0,   scale: 1.12, type: 'anemone' },
+      { x: 0.0,   y: 1.98, z: 0.40,  rx: 0.56, ry: 0.0,   scale: 1.12, type: 'anemone' },
       // Front right soft coral-peach Iceland Poppy
-      { x: 0.88,  y: 1.54, z: 0.40,  rx: 0.56, ry: 0.30,  scale: 1.04, type: 'poppy', color: '#eb9d7e' },
+      { x: 0.88,  y: 1.88, z: 0.40,  rx: 0.56, ry: 0.30,  scale: 1.04, type: 'poppy', color: '#eb9d7e' },
       // Front left mini sky-blue Hydrangea puff
-      { x: -0.88, y: 1.54, z: 0.40,  rx: 0.56, ry: -0.30, scale: 1.08, type: 'hydrangea', color: '#a7c2ee' }
+      { x: -0.88, y: 1.86, z: 0.40,  rx: 0.56, ry: -0.30, scale: 1.08, type: 'hydrangea', color: '#a7c2ee' }
     ];
 
     const actualCount = Math.min(count, flowerConfigs.length);
@@ -306,11 +306,11 @@ export class BouquetScene {
     });
 
     const craspediaConfigs = [
-      { x: -1.62, y: 1.48, z: -0.62, rx: 0.24, ry: -0.58, rz: -0.26, scale: 0.96 },
-      { x: 1.62,  y: 1.50, z: -0.62, rx: 0.24, ry: 0.58,  rz: 0.26,  scale: 0.96 },
-      { x: -0.62, y: 1.48, z: -0.38, rx: 0.28, ry: -0.20, rz: -0.10, scale: 0.94 },
-      { x: 0.62,  y: 1.48, z: -0.38, rx: 0.28, ry: 0.20,  rz: 0.10,  scale: 0.94 },
-      { x: 1.18,  y: 1.92, z: -1.08, rx: 0.16, ry: 0.38,  rz: 0.16,  scale: 1.00 }
+      { x: -1.62, y: 1.72, z: -0.62, rx: 0.24, ry: -0.58, rz: -0.26, scale: 0.96 },
+      { x: 1.62,  y: 1.74, z: -0.62, rx: 0.24, ry: 0.58,  rz: 0.26,  scale: 0.96 },
+      { x: -0.62, y: 1.72, z: -0.38, rx: 0.28, ry: -0.20, rz: -0.10, scale: 0.94 },
+      { x: 0.62,  y: 1.72, z: -0.38, rx: 0.28, ry: 0.20,  rz: 0.10,  scale: 0.94 },
+      { x: 1.18,  y: 2.12, z: -1.08, rx: 0.16, ry: 0.38,  rz: 0.16,  scale: 1.00 }
     ];
 
     craspediaConfigs.forEach((cfg) => {
@@ -354,18 +354,18 @@ export class BouquetScene {
   arrangeFillers() {
     // Delicate baby's breath tucked in the crevices between the staircase steps
     const fillerPlacements = [
-      { x: -0.45, y: 3.11, z: -1.75, r: 0.85 },
-      { x: 0.45,  y: 3.11, z: -1.75, r: 0.85 },
-      { x: -0.55, y: 2.71, z: -1.25, r: 0.85 },
-      { x: 0.55,  y: 2.71, z: -1.25, r: 0.85 },
-      { x: -1.55, y: 2.41, z: -0.85, r: 0.85 },
-      { x: 1.55,  y: 2.41, z: -0.85, r: 0.85 },
-      { x: -0.60, y: 1.91, z: -0.10, r: 0.80 },
-      { x: 0.60,  y: 1.91, z: -0.10, r: 0.80 },
-      { x: -1.35, y: 1.71, z: 0.05,  r: 0.80 },
-      { x: 1.35,  y: 1.71, z: 0.05,  r: 0.80 },
-      { x: -0.45, y: 1.54, z: 0.32,  r: 0.75 },
-      { x: 0.45,  y: 1.54, z: 0.32,  r: 0.75 }
+      { x: -0.45, y: 3.24, z: -1.75, r: 0.85 },
+      { x: 0.45,  y: 3.24, z: -1.75, r: 0.85 },
+      { x: -0.55, y: 2.90, z: -1.25, r: 0.85 },
+      { x: 0.55,  y: 2.90, z: -1.25, r: 0.85 },
+      { x: -1.55, y: 2.62, z: -0.85, r: 0.85 },
+      { x: 1.55,  y: 2.62, z: -0.85, r: 0.85 },
+      { x: -0.60, y: 2.18, z: -0.10, r: 0.80 },
+      { x: 0.60,  y: 2.18, z: -0.10, r: 0.80 },
+      { x: -1.35, y: 1.98, z: 0.05,  r: 0.80 },
+      { x: 1.35,  y: 1.98, z: 0.05,  r: 0.80 },
+      { x: -0.45, y: 1.84, z: 0.32,  r: 0.75 },
+      { x: 0.45,  y: 1.84, z: 0.32,  r: 0.75 }
     ];
 
     fillerPlacements.forEach((fp) => {
