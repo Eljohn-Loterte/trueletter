@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { X, ArrowLeft, Coffee, RotateCcw } from 'lucide-react';
+import { X, ArrowLeft, Coffee } from 'lucide-react';
 import { soundManager } from '../utils/audioSynth.js';
 
 const NO_MESSAGES = [
@@ -34,7 +34,6 @@ export default function GreetingCardModal({
     !settings?.recipient || settings.recipient.toLowerCase() === 'chuchu'
       ? 'Bella'
       : settings.recipient;
-  const sender = settings?.sender || 'Eljohn';
 
   useEffect(() => {
     const handleResize = () => {
@@ -151,13 +150,6 @@ export default function GreetingCardModal({
       colors: ['#d4af5f', '#f4c430', '#fbf8f1', '#b8926a', '#f7b2a3', '#6f3e27']
     });
     setHasAccepted(true);
-  };
-
-  const handleReplay = (e) => {
-    e.stopPropagation();
-    setHasAccepted(false);
-    setNoAttempts(0);
-    setNoPos(null);
   };
 
   if (!isOpen) return null;
@@ -810,89 +802,30 @@ export default function GreetingCardModal({
                       fontSize: '11px',
                       fontWeight: '600',
                       textTransform: 'uppercase',
-                      letterSpacing: '4px',
+                      letterSpacing: '3.5px',
                       color: '#8c6d4e',
-                      margin: '0 0 8px 0'
+                      margin: '0 0 10px 0'
                     }}
                   >
-                    It&apos;s a date
+                    accepted see you
                   </p>
 
                   <h2
                     style={{
                       fontFamily: elegantFont,
-                      fontSize: '30px',
+                      fontSize: noAttempts >= 5 ? '23px' : '30px',
                       fontWeight: '600',
                       fontStyle: 'italic',
                       color: '#4b2819',
-                      lineHeight: '1.18',
-                      margin: '0 0 12px 0'
+                      lineHeight: '1.28',
+                      margin: 0,
+                      maxWidth: '250px'
                     }}
                   >
-                    Yay, you accepted!
+                    {noAttempts >= 5
+                      ? 'Pumayag din tatanggi tangi pa papayag den naman pala'
+                      : 'Aight see you'}
                   </h2>
-
-                  <p
-                    style={{
-                      fontFamily: elegantFont,
-                      fontSize: '15.5px',
-                      fontStyle: 'italic',
-                      lineHeight: '1.58',
-                      color: '#3a2f27',
-                      margin: '0 0 20px 0',
-                      maxWidth: '240px'
-                    }}
-                  >
-                    See you on Dec 28, 2027 (Monday) at Coffee Capsule and others, {recipient}!
-                  </p>
-
-                  <div>
-                    <p
-                      style={{
-                        fontFamily: elegantFont,
-                        fontSize: '13px',
-                        fontStyle: 'italic',
-                        color: '#6e6052',
-                        margin: '0 0 2px 0'
-                      }}
-                    >
-                      From,
-                    </p>
-                    <h3
-                      style={{
-                        fontFamily: elegantFont,
-                        fontSize: '28px',
-                        fontWeight: 'bold',
-                        fontStyle: 'italic',
-                        color: '#8b261e',
-                        margin: 0
-                      }}
-                    >
-                      {sender}
-                    </h3>
-                  </div>
-
-                  <button
-                    onClick={handleReplay}
-                    style={{
-                      marginTop: '18px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      fontFamily: elegantFont,
-                      fontSize: '11.5px',
-                      fontWeight: '500',
-                      letterSpacing: '1px',
-                      textTransform: 'uppercase',
-                      color: '#8c765e',
-                      cursor: 'pointer',
-                      padding: '5px 10px',
-                      borderRadius: '6px'
-                    }}
-                  >
-                    <RotateCcw size={11} />
-                    <span>Replay</span>
-                  </button>
                 </div>
               )}
 
