@@ -90,12 +90,25 @@ function createSunflowerPetalTexture() {
  * - Domed dark chocolate espresso seed disc with Fermat spiral florets and golden rim
  * - Protective calyx with leafy green sepals on the underside
  */
+let _cachedSunflowerDiscTex = null;
+let _cachedSunflowerPetalTex = null;
+
+function getSunflowerDiscTexture() {
+  if (!_cachedSunflowerDiscTex) _cachedSunflowerDiscTex = createSunflowerDiscTexture();
+  return _cachedSunflowerDiscTex;
+}
+
+function getSunflowerPetalTexture() {
+  if (!_cachedSunflowerPetalTex) _cachedSunflowerPetalTex = createSunflowerPetalTexture();
+  return _cachedSunflowerPetalTex;
+}
+
 export function createSunflowerHead() {
   const group = new THREE.Group();
   group.name = 'sunflower';
 
-  const discTex = createSunflowerDiscTexture();
-  const petalTex = createSunflowerPetalTexture();
+  const discTex = getSunflowerDiscTexture();
+  const petalTex = getSunflowerPetalTexture();
 
   // 1. Central Seed Disc (gently domed center)
   const discRadius = 0.48;
@@ -199,7 +212,7 @@ export function createSunflowerHead() {
   }
 
   // Helper to add clean radial rings via rotation pivots (100% distortion-free)
-  function addRadialPetalRing(count, r, petalGeo, layerY, flareAngle, angleOffset = 0) {
+  function addRadialPetalRing(count, r, petalGeo, layerY, flareAngle, angleOffset = 0, castShadow = false) {
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + angleOffset;
       const pivot = new THREE.Group();
@@ -210,7 +223,7 @@ export function createSunflowerHead() {
       petalMesh.position.z = r;
       petalMesh.rotation.x = flareAngle;
       petalMesh.rotation.z = (Math.random() - 0.5) * 0.03;
-      petalMesh.castShadow = true;
+      petalMesh.castShadow = castShadow;
       pivot.add(petalMesh);
 
       group.add(pivot);
@@ -219,7 +232,7 @@ export function createSunflowerHead() {
 
   // Layer 1 (Outer): 24 long sweeping petals
   const outerPetalGeo = createSunflowerPetalGeometry(0.24, 0.78);
-  addRadialPetalRing(24, 0.44, outerPetalGeo, -0.02, 0.15, 0);
+  addRadialPetalRing(24, 0.44, outerPetalGeo, -0.02, 0.15, 0, true);
 
   // Layer 2 (Middle): 22 medium petals, staggered in gaps
   const midPetalGeo = createSunflowerPetalGeometry(0.21, 0.68);
@@ -733,21 +746,28 @@ export function createHydrangeaHead(baseColorHex = '#7da6e6') {
   });
   const centerGeo = new THREE.SphereGeometry(0.026, 6, 5);
 
-  // Inner soft dome to prevent see-through gaps
-  const coreGeo = new THREE.SphereGeometry(0.42, 16, 12);
-  coreGeo.scale(1.05, 0.72, 1.05);
+  // Inner soft dome to prevent see-through gaps (single shadow caster)
+  const coreGeo = new THREE.SphereGeometry(0.44, 14, 10);
+  coreGeo.scale(1.06, 0.74, 1.06);
   const coreMat = new THREE.MeshStandardMaterial({
     color: baseColor.clone().offsetHSL(0, -0.05, -0.14),
     roughness: 0.85
   });
   const coreMesh = new THREE.Mesh(coreGeo, coreMat);
   coreMesh.position.y = 0.08;
+  coreMesh.castShadow = true;
   group.add(coreMesh);
 
-  // Fibonacci hemisphere distribution for 36 lush 4-petal florets
+  // Mobile-friendly InstancedMesh for 36 lush 4-petal florets (144 petals in just 4 draw calls!)
   const floretCount = 36;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   const upVec = new THREE.Vector3(0, 1, 0);
+
+  const petalsPerColor = [[], [], [], []];
+  const eyeMatrices = [];
+  const dummy = new THREE.Object3D();
+  const petalDummy = new THREE.Object3D();
+  const tempMat4 = new THREE.Matrix4();
 
   for (let i = 0; i < floretCount; i++) {
     const t = i / (floretCount - 1);
@@ -759,33 +779,47 @@ export function createHydrangeaHead(baseColorHex = '#7da6e6') {
     const ny = yNorm;
     const nz = Math.sin(theta) * radiusXZ;
 
-    const floret = new THREE.Group();
-    const mat = materials[i % materials.length];
+    const posR = 0.54 + (Math.random() - 0.5) * 0.04;
+    const fScale = 0.84 + Math.random() * 0.24;
 
+    dummy.position.set(nx * posR * 1.12, ny * posR * 0.78 + 0.02, nz * posR * 1.12);
+    const normal = new THREE.Vector3(nx, ny * 1.15, nz).normalize();
+    dummy.quaternion.setFromUnitVectors(upVec, normal);
+    dummy.rotateY(Math.random() * Math.PI);
+    dummy.scale.set(fScale, fScale, fScale);
+    dummy.updateMatrix();
+
+    const bucket = petalsPerColor[i % materials.length];
     for (let p = 0; p < 4; p++) {
-      const pPivot = new THREE.Group();
-      pPivot.rotation.y = (p / 4) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-      const pMesh = new THREE.Mesh(petalGeo, mat);
-      pMesh.rotation.x = 0.12 + (Math.random() - 0.5) * 0.08;
-      pMesh.castShadow = true;
-      pPivot.add(pMesh);
-      floret.add(pPivot);
+      petalDummy.position.set(0, 0, 0);
+      petalDummy.rotation.set(0.12 + (Math.random() - 0.5) * 0.08, (p / 4) * Math.PI * 2 + (Math.random() - 0.5) * 0.14, 0);
+      petalDummy.scale.set(1, 1, 1);
+      petalDummy.updateMatrix();
+      tempMat4.multiplyMatrices(dummy.matrix, petalDummy.matrix);
+      bucket.push(tempMat4.clone());
     }
 
-    const eye = new THREE.Mesh(centerGeo, centerMat);
-    eye.position.y = 0.015;
-    floret.add(eye);
+    petalDummy.position.set(0, 0.015, 0);
+    petalDummy.rotation.set(0, 0, 0);
+    petalDummy.scale.set(1, 1, 1);
+    petalDummy.updateMatrix();
+    tempMat4.multiplyMatrices(dummy.matrix, petalDummy.matrix);
+    eyeMatrices.push(tempMat4.clone());
+  }
 
-    const posR = 0.54 + (Math.random() - 0.5) * 0.05;
-    floret.position.set(nx * posR * 1.12, ny * posR * 0.78 + 0.02, nz * posR * 1.12);
+  petalsPerColor.forEach((matsArr, idx) => {
+    if (matsArr.length === 0) return;
+    const inst = new THREE.InstancedMesh(petalGeo, materials[idx], matsArr.length);
+    matsArr.forEach((m, j) => inst.setMatrixAt(j, m));
+    inst.instanceMatrix.needsUpdate = true;
+    group.add(inst);
+  });
 
-    const normal = new THREE.Vector3(nx, ny * 1.15, nz).normalize();
-    floret.quaternion.setFromUnitVectors(upVec, normal);
-    floret.rotateY(Math.random() * Math.PI);
-
-    const fScale = 0.82 + Math.random() * 0.24;
-    floret.scale.set(fScale, fScale, fScale);
-    group.add(floret);
+  if (eyeMatrices.length > 0) {
+    const eyeInst = new THREE.InstancedMesh(centerGeo, centerMat, eyeMatrices.length);
+    eyeMatrices.forEach((m, j) => eyeInst.setMatrixAt(j, m));
+    eyeInst.instanceMatrix.needsUpdate = true;
+    group.add(eyeInst);
   }
 
   // Green calyx beneath dome
@@ -919,7 +953,7 @@ export function createPeonyHead(colorHex = '#f7b2a3') {
       mesh.position.z = layer.r;
       mesh.rotation.x = layer.tilt + (Math.random() - 0.5) * 0.07;
       mesh.rotation.z = (Math.random() - 0.5) * 0.06;
-      mesh.castShadow = true;
+      mesh.castShadow = lIdx >= 3; // Only outer layers cast shadows for mobile perf
       pivot.add(mesh);
       group.add(pivot);
     }
@@ -1040,7 +1074,7 @@ export function createDahliaHead(colorHex = '#c44d39') {
     petal.rotation.x = -1.25 + t * 1.48;
     const pScale = 0.45 + t * 0.68;
     petal.scale.set(pScale * 1.05, pScale, pScale);
-    petal.castShadow = true;
+    petal.castShadow = i > 44; // Outer skirt casts shadow for mobile perf
     pivot.add(petal);
     group.add(pivot);
   }
@@ -1367,6 +1401,14 @@ export function createPampasPlume() {
   group.add(stalk);
 
   const tuftColors = [0xf5efe2, 0xede2cd, 0xe6d6bc];
+  const tuftMats = tuftColors.map(
+    (c) =>
+      new THREE.MeshStandardMaterial({
+        color: c,
+        roughness: 0.92,
+        metalness: 0.0
+      })
+  );
   const tuftGeo = new THREE.ConeGeometry(0.10, 0.34, 5);
   tuftGeo.translate(0, 0.17, 0);
 
@@ -1379,11 +1421,7 @@ export function createPampasPlume() {
 
     for (let k = 0; k < tuftsInTier; k++) {
       const a = (k / tuftsInTier) * Math.PI * 2 + t * 0.65;
-      const mat = new THREE.MeshStandardMaterial({
-        color: tuftColors[(t + k) % tuftColors.length],
-        roughness: 0.92,
-        metalness: 0.0
-      });
+      const mat = tuftMats[(t + k) % tuftMats.length];
       const pivot = new THREE.Group();
       pivot.position.y = y;
       pivot.rotation.y = a;

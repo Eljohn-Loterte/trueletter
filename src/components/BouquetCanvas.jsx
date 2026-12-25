@@ -34,7 +34,17 @@ export default function BouquetCanvas({
     sceneRef.current = bouquetScene;
     if (onSceneReady) onSceneReady(bouquetScene);
 
+    // Ensure mobile Safari recomputes viewport once 100dvh settles
+    const handleResizeFrame = () => {
+      if (sceneRef.current) sceneRef.current.onWindowResize();
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResizeFrame) : null;
+    if (ro && mountRef.current) ro.observe(mountRef.current);
+    const t = setTimeout(handleResizeFrame, 120);
+
     return () => {
+      clearTimeout(t);
+      if (ro) ro.disconnect();
       bouquetScene.dispose();
       sceneRef.current = null;
     };

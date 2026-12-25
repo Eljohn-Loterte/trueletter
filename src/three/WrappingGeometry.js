@@ -6,9 +6,10 @@ import * as THREE from 'three';
  */
 function createOnyxGoldTexture(baseColor = '#faf8f3', goldColor = '#d4af5f') {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
+  ctx.scale(0.5, 0.5);
 
   const base = new THREE.Color(baseColor);
   const lum = 0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b;

@@ -65,23 +65,39 @@ export class BouquetScene {
     this.scene.background = new THREE.Color(0xdce3ea);
     this.scene.fog = new THREE.FogExp2(0xdce3ea, 0.020);
 
-    const width = this.container.clientWidth;
-    const height = this.container.clientHeight;
+    const width = Math.max(1, this.container.clientWidth || window.innerWidth || 390);
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight || 844);
+    this.isMobile = width < 900 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
 
     this.camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      powerPreference: 'high-performance',
-      preserveDrawingBuffer: true
+      powerPreference: 'default',
+      preserveDrawingBuffer: false
     });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
     this.renderer.domElement.style.touchAction = 'none';
+    this.renderer.domElement.style.display = 'block';
+
+    // Handle mobile WebGL context loss gracefully
+    this.handleContextLost = (e) => {
+      e.preventDefault();
+    };
+    this.handleContextRestored = () => {
+      if (this.renderer && this.renderer.shadowMap) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    };
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored, false);
 
     this.container.appendChild(this.renderer.domElement);
 
@@ -120,8 +136,9 @@ export class BouquetScene {
     this.keyLight = new THREE.DirectionalLight(0xfff8ee, 2.0);
     this.keyLight.position.set(6.0, 9.5, 8.0);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.width = 2048;
-    this.keyLight.shadow.mapSize.height = 2048;
+    const shadowSize = this.isMobile ? 1024 : 2048;
+    this.keyLight.shadow.mapSize.width = shadowSize;
+    this.keyLight.shadow.mapSize.height = shadowSize;
     this.keyLight.shadow.bias = -0.0004;
     this.keyLight.shadow.radius = 2.0;
     this.keyLight.shadow.camera.near = 1.0;
@@ -188,6 +205,10 @@ export class BouquetScene {
     );
     this.giftTag.group.visible = this.options.showGiftTag !== false;
     this.bouquetGroup.add(this.giftTag.group);
+
+    if (this.renderer && this.renderer.shadowMap) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
   }
 
   arrangeRoses() {
@@ -614,15 +635,17 @@ export class BouquetScene {
 
   onWindowResize() {
     if (!this.container || this.isDisposed) return;
-    const width = this.container.clientWidth;
-    const height = this.container.clientHeight;
+    const width = Math.max(1, this.container.clientWidth || window.innerWidth || 390);
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight || 844);
 
     this.updateCameraFraming(width, height, false);
   }
 
   updateCameraFraming(width, height, isInitial = false) {
     if (!this.camera || !this.renderer) return;
-    const aspect = width / height;
+    const safeW = Math.max(1, width || window.innerWidth || 390);
+    const safeH = Math.max(1, height || window.innerHeight || 844);
+    const aspect = safeW / safeH;
     this.camera.aspect = aspect;
 
     const baseFov = 38;
@@ -649,7 +672,7 @@ export class BouquetScene {
     }
 
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(safeW, safeH);
   }
 
   animate() {
@@ -686,6 +709,10 @@ export class BouquetScene {
 
     if (this.controls) this.controls.dispose();
     if (this.renderer) {
+      if (this.renderer.domElement) {
+        this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+        this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
+      }
       this.renderer.dispose();
       if (this.renderer.domElement && this.renderer.domElement.parentNode) {
         this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);

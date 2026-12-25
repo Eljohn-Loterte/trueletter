@@ -83,7 +83,16 @@ export function createEucalyptusSprig() {
   });
 
   const leafColors = [0x829c8b, 0x769180, 0x91aa99, 0x6c8675];
-  const leafGeo = new THREE.CircleGeometry(0.20, 14);
+  const leafMats = leafColors.map(
+    (c) =>
+      new THREE.MeshStandardMaterial({
+        color: c,
+        roughness: 0.62,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      })
+  );
+  const leafGeo = new THREE.CircleGeometry(0.20, 12);
 
   const stemLen = 2.0;
   const stemGeo = new THREE.CylinderGeometry(0.015, 0.025, stemLen, 5);
@@ -99,12 +108,7 @@ export function createEucalyptusSprig() {
     const rotY = i * (Math.PI * 0.46);
 
     for (const side of [-1, 1]) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: leafColors[(i + (side > 0 ? 1 : 0)) % leafColors.length],
-        roughness: 0.62,
-        metalness: 0.02,
-        side: THREE.DoubleSide
-      });
+      const mat = leafMats[(i + (side > 0 ? 1 : 0)) % leafMats.length];
       const leaf = new THREE.Mesh(leafGeo, mat);
       const pivot = new THREE.Group();
       pivot.position.y = y;
@@ -113,7 +117,6 @@ export function createEucalyptusSprig() {
       leaf.rotation.x = -0.35 + (Math.random() - 0.5) * 0.2;
       leaf.rotation.z = side * 0.28;
       leaf.scale.set(scale, scale * 0.92, scale);
-      leaf.castShadow = true;
       pivot.add(leaf);
       group.add(pivot);
     }
