@@ -32,8 +32,8 @@ export class BouquetScene {
       showParticles: false,    // Turned off intrusive floating flakes
       showGiftTag: true,       // Coffee invitation card pops out and is clickable!
       autoRotate: false,
-      recipient: 'chuchu',
-      giftMessage: 'Would you love to grab a cup of coffee with me sometime?',
+      recipient: 'Bella',
+      giftMessage: 'Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.',
       sender: 'Eljohn',
       onOpenLetter: null,
       ...options
@@ -180,11 +180,11 @@ export class BouquetScene {
     // 6. Fine Baby's Breath sprays
     this.arrangeFillers();
 
-    // 7. Interactive 3D Love Letter Envelope (Pops out in front, clickable!)
+    // 7. Interactive 3D Coffee Invitation Card (Pops out in front, clickable!)
     this.giftTag = createGiftTag(
-      this.options.recipient || 'Dear chuchu',
-      this.options.giftMessage || 'Forever & Always in my heart',
-      this.options.sender || 'Yours Truly'
+      this.options.recipient || 'Bella',
+      this.options.giftMessage || 'Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.',
+      this.options.sender || 'Eljohn'
     );
     this.giftTag.group.visible = this.options.showGiftTag !== false;
     this.bouquetGroup.add(this.giftTag.group);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Matches the user's reference design: Onyx black card with gold geometric borders,
  * corner diagonal cuts, center diamond (rhombus), and "letter for you" in the middle.
  */
-export function createGiftTag(recipient = "chuchu", message = "", sender = "chuchu") {
+export function createGiftTag(recipient = "Bella", message = "", sender = "Eljohn") {
   const cardGroup = new THREE.Group();
   cardGroup.name = 'simpleCard';
 
@@ -20,27 +20,14 @@ export function createGiftTag(recipient = "chuchu", message = "", sender = "chuc
   coverCanvas.height = canvasHeight;
   const ctx = coverCanvas.getContext('2d');
 
-  const paperImg = new Image();
-  paperImg.crossOrigin = 'anonymous';
-  paperImg.src = '/paper-texture.jpg';
-
   function drawSimpleCardCover() {
-    // 1. Draw authentic paper texture image if loaded, or warm paper gradient fallback
-    if (paperImg.complete && paperImg.naturalWidth > 0) {
-      ctx.drawImage(paperImg, 0, 0, canvasWidth, canvasHeight);
-    } else {
-      ctx.fillStyle = '#f9eed9';
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-      const grad = ctx.createRadialGradient(
-        canvasWidth * 0.35, canvasHeight * 0.3, 60,
-        canvasWidth * 0.5, canvasHeight * 0.5, canvasHeight * 0.7
-      );
-      grad.addColorStop(0, '#fdfbf6');
-      grad.addColorStop(0.65, '#f4ece0');
-      grad.addColorStop(1, '#ebe0ce');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    }
+    // 1. Clean smooth ivory stationery background (no wrinkles)
+    const grad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.6, '#fcf9f3');
+    grad.addColorStop(1, '#f5efe3');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     // 2. Elegant Front Border Design (ONLY ON FRONT)
     const margin = 26;
@@ -138,30 +125,22 @@ export function createGiftTag(recipient = "chuchu", message = "", sender = "chuc
   const coverTexture = new THREE.CanvasTexture(coverCanvas);
   coverTexture.anisotropy = 4;
 
-  paperImg.onload = () => {
-    drawSimpleCardCover();
-    coverTexture.needsUpdate = true;
-  };
-
-  const textureLoader = new THREE.TextureLoader();
-  const paperTexture = textureLoader.load('/paper-texture.jpg');
-
-  // --- 2. 3D SINGLE FLIP CARD (Paper Theme) ---
+  // --- 2. 3D SINGLE FLIP CARD (Smooth clean ivory paper) ---
   const cardGeo = new THREE.BoxGeometry(cardWidth, cardHeight, 0.018);
-  
+
   const sideMat = new THREE.MeshStandardMaterial({
-    color: 0xf5ede0,
-    roughness: 0.85,
+    color: 0xf5efe3,
+    roughness: 0.78,
     metalness: 0.02
   });
   const frontMat = new THREE.MeshStandardMaterial({
     map: coverTexture,
-    roughness: 0.75,
+    roughness: 0.65,
     metalness: 0.02
   });
   const backMat = new THREE.MeshStandardMaterial({
-    map: paperTexture,
-    roughness: 0.85,
+    color: 0xfcf9f3,
+    roughness: 0.7,
     metalness: 0.02
   });
   

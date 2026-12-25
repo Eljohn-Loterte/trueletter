@@ -18,16 +18,8 @@ const DEFAULT_PERFECT_SETTINGS = {
   showParticles: true,     // Subtle fairy dust sparkles
   showGiftTag: true,       // 3D Coffee Invitation card pops out in front
   autoRotate: false,       // Free orbit controls
-  recipient: 'chuchu',     // Hey chuchu
-  giftMessage: `I thought it might be really nice
-to trade texts for a real table,
-slow down for a little while,
-and grab a cup of coffee together.
-
-Good coffee, easy laughs,
-no rush, and my treat—
-just a cozy little break
-with my favorite company.`,
+  recipient: 'Bella',      // Hey Bella
+  giftMessage: `Thought it would be really nice to catch up over a warm cup of coffee—no rush, just good laughs and easy company.`,
   sender: 'Eljohn'         // Sincerely yours, Eljohn
 };
 
