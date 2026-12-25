@@ -29,6 +29,10 @@ export default function GreetingCardModal({
   const [noAttempts, setNoAttempts] = useState(0);
   const [noPos, setNoPos] = useState(null); // null = initial side-by-side position
   const lastDodgeRef = useRef(0);
+  const backFaceRef = useRef(null);
+  const contentBlockRef = useRef(null);
+  const acceptBtnRef = useRef(null);
+  const statusRef = useRef(null);
 
   const recipient =
     !settings?.recipient || settings.recipient.toLowerCase() === 'chuchu'
@@ -64,47 +68,60 @@ export default function GreetingCardModal({
       if (now - lastDodgeRef.current < 160) return;
       lastDodgeRef.current = now;
 
-      const btnW = 86;
-      const btnH = 38;
-      const minX = 28;
-      const maxX = pageWidth - btnW - 28;
-      const minY = 26;
-      const maxY = pageHeight - btnH - 44;
+      const btnW = 90;
+      const btnH = 40;
+      const minX = 24;
+      const maxX = pageWidth - btnW - 24;
+      const minY = 24;
+      const maxY = pageHeight - btnH - 24;
 
-      // Keep-out box around the growing Accept button (centered around y = 342)
-      const acceptHalfW = Math.min(120, 48 * acceptScale + 14);
-      const acceptHalfH = Math.min(44, 21 * acceptScale + 10);
-      const acceptCenterX = pageWidth / 2;
-      const acceptCenterY = 342;
+      // Helper to convert any element's real viewport rect into unscaled card-local coordinates
+      const toLocalRect = (el, pad = 0) => {
+        if (!el || !backFaceRef.current) return null;
+        const cardRect = backFaceRef.current.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const sx = cardRect.width > 0 ? cardRect.width / pageWidth : 1;
+        const sy = cardRect.height > 0 ? cardRect.height / pageHeight : 1;
+        return {
+          left: (r.left - cardRect.left) / sx - pad,
+          right: (r.right - cardRect.left) / sx + pad,
+          top: (r.top - cardRect.top) / sy - pad,
+          bottom: (r.bottom - cardRect.top) / sy + pad
+        };
+      };
 
-      // Safe zone candidates to avoid overlapping message & details box (y ~ 68..288)
+      const rectsOverlap = (a, b) =>
+        a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+      // Compute keep-out zones from actual rendered elements (accounting for next Accept scale)
+      const nextScale = Math.min(1.56, 1 + (noAttempts + 1) * 0.1);
+      const rawAccept = toLocalRect(acceptBtnRef.current, 0);
+      let acceptZone = null;
+      if (rawAccept) {
+        const cx = (rawAccept.left + rawAccept.right) / 2;
+        const cy = (rawAccept.top + rawAccept.bottom) / 2;
+        const curRatio = nextScale / acceptScale;
+        const halfW = ((rawAccept.right - rawAccept.left) / 2) * curRatio + 16;
+        const halfH = ((rawAccept.bottom - rawAccept.top) / 2) * curRatio + 16;
+        acceptZone = { left: cx - halfW, right: cx + halfW, top: cy - halfH, bottom: cy + halfH };
+      }
+
+      const contentZone = toLocalRect(contentBlockRef.current, 10);
+      const statusZone = toLocalRect(statusRef.current, 8);
+
       const isValid = (cx, cy) => {
-        const midX = cx + btnW / 2;
-        const midY = cy + btnH / 2;
-
-        // Avoid Accept button
-        const hitsAccept =
-          Math.abs(midX - acceptCenterX) < acceptHalfW + btnW * 0.45 &&
-          Math.abs(midY - acceptCenterY) < acceptHalfH + btnH * 0.48;
-        if (hitsAccept) return false;
-
-        // Avoid message + details block (y ~ 66..292)
-        if (cy + btnH > 66 && cy < 292) return false;
-
-        // Avoid "Hi Bella," on top-left (x < 140, y < 66)
-        if (cx < 140 && cy < 66) return false;
-
-        // Avoid status message line right below buttons (y ~ 382..414)
-        if (cy + btnH > 380 && cy < 414 && Math.abs(midX - acceptCenterX) < 120) return false;
+        const candidate = { left: cx, right: cx + btnW, top: cy, bottom: cy + btnH };
+        if (rectsOverlap(candidate, acceptZone)) return false;
+        if (rectsOverlap(candidate, contentZone)) return false;
+        if (rectsOverlap(candidate, statusZone)) return false;
 
         // Jump visibly away from previous position
-        if (noPos && Math.hypot(cx - noPos.x, cy - noPos.y) < 70) return false;
-
+        if (noPos && Math.hypot(cx - noPos.x, cy - noPos.y) < 68) return false;
         return true;
       };
 
       let best = null;
-      for (let attempt = 0; attempt < 50; attempt++) {
+      for (let attempt = 0; attempt < 80; attempt++) {
         const cx = minX + Math.random() * (maxX - minX);
         const cy = minY + Math.random() * (maxY - minY);
         if (isValid(cx, cy)) {
@@ -113,32 +130,44 @@ export default function GreetingCardModal({
         }
       }
 
-      // Guaranteed clear fallback spots inside the card
+      // Fallback: pick whichever safe edge/corner spot is farthest from Accept and previous Decline pos
       if (!best) {
-        const spots = [
-          { x: pageWidth - btnW - 28, y: 26 },
-          { x: 28, y: pageHeight - btnH - 46 },
-          { x: pageWidth - btnW - 28, y: pageHeight - btnH - 46 },
-          { x: Math.round((pageWidth - btnW) / 2), y: pageHeight - btnH - 46 }
+        const candidates = [
+          { x: pageWidth - btnW - 24, y: 24 },
+          { x: 24, y: 24 },
+          { x: Math.round((pageWidth - btnW) / 2), y: 24 },
+          { x: 24, y: pageHeight - btnH - 24 },
+          { x: pageWidth - btnW - 24, y: pageHeight - btnH - 24 }
         ];
-        const sorted = spots
-          .map((s) => ({
-            ...s,
-            d: noPos ? Math.hypot(s.x - noPos.x, s.y - noPos.y) : 999
-          }))
-          .sort((a, b) => b.d - a.d);
-        best = { x: sorted[0].x, y: sorted[0].y };
+        const acceptCx = acceptZone ? (acceptZone.left + acceptZone.right) / 2 : pageWidth / 2;
+        const acceptCy = acceptZone ? (acceptZone.top + acceptZone.bottom) / 2 : pageHeight * 0.78;
+        candidates.sort((a, b) => {
+          const score = (p) => {
+            const box = { left: p.x, right: p.x + btnW, top: p.y, bottom: p.y + btnH };
+            const penalty = (rectsOverlap(box, acceptZone) ? -1000 : 0) + (rectsOverlap(box, contentZone) ? -500 : 0);
+            const distAccept = Math.hypot(p.x + btnW / 2 - acceptCx, p.y + btnH / 2 - acceptCy);
+            const distPrev = noPos ? Math.hypot(p.x - noPos.x, p.y - noPos.y) : 120;
+            return penalty + distAccept + distPrev * 0.5;
+          };
+          return score(b) - score(a);
+        });
+        best = candidates[0];
       }
 
       setNoPos(best);
       setNoAttempts((prev) => prev + 1);
       soundManager.playChime(460 + Math.random() * 140);
     },
-    [hasAccepted, noPos, acceptScale]
+    [hasAccepted, noPos, acceptScale, noAttempts]
   );
 
   const handleAccept = (e) => {
     e.stopPropagation();
+    // Guard against synthetic click events firing immediately after tapping Decline on mobile
+    if (performance.now() - lastDodgeRef.current < 450) {
+      e.preventDefault();
+      return;
+    }
     soundManager.playChime(784);
     setTimeout(() => soundManager.playChime(988), 110);
     setTimeout(() => soundManager.playChime(1175), 220);
@@ -483,6 +512,7 @@ export default function GreetingCardModal({
                 BACK FACE: HI BELLA + MESSAGE + DETAILS + ACCEPT / DECLINE
                 ======================================================== */}
             <div
+              ref={backFaceRef}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -558,7 +588,7 @@ export default function GreetingCardModal({
               {!hasAccepted ? (
                 <>
                   {/* Main Content Block (Left-aligned greeting + message + details) */}
-                  <div style={{ zIndex: 2, marginTop: '12px' }}>
+                  <div ref={contentBlockRef} style={{ zIndex: 2, marginTop: '12px' }}>
                     <p
                       style={{
                         fontFamily: elegantFont,
@@ -658,6 +688,7 @@ export default function GreetingCardModal({
                       }}
                     >
                       <button
+                        ref={acceptBtnRef}
                         onClick={handleAccept}
                         style={{
                           padding: '10px 24px',
@@ -714,7 +745,7 @@ export default function GreetingCardModal({
                     </div>
 
                     {/* Playful Tagalog message after trying Decline */}
-                    <div style={{ minHeight: '22px', marginTop: '14px', textAlign: 'center' }}>
+                    <div ref={statusRef} style={{ minHeight: '22px', marginTop: '14px', textAlign: 'center' }}>
                       {statusText && (
                         <p
                           style={{
