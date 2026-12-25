@@ -1,51 +1,72 @@
 import * as THREE from 'three';
 
 /**
- * Creates the Onyx Silk with Gold Stripes texture
- * Features deep charcoal/black silk weave with bold metallic gold borders along edges
- * and random gold accent stripes on the sides of the sheets as requested by the user
+ * Creates a luxury linen-silk paper texture with metallic gold borders & accent stripes.
+ * Adapts cleanly to both bright pearl-white covers and rich dark covers.
  */
-function createOnyxGoldTexture(baseColor = '#181a1f', goldColor = '#dfb858') {
+function createOnyxGoldTexture(baseColor = '#faf8f3', goldColor = '#d4af5f') {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
 
-  // 1. Deep Onyx Silk background with gentle diagonal sheen
+  const base = new THREE.Color(baseColor);
+  const lum = 0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b;
+  const isLight = lum > 0.5;
+
+  // 1. Satin Paper Background honoring baseColor with subtle diagonal sheen
   const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
-  grad.addColorStop(0, '#101216');
-  grad.addColorStop(0.5, '#191c22');
-  grad.addColorStop(1, '#121417');
+  if (isLight) {
+    const hi = base.clone().lerp(new THREE.Color('#ffffff'), 0.45).getStyle();
+    const mid = base.getStyle();
+    const lo = base.clone().lerp(new THREE.Color('#dfd7c8'), 0.32).getStyle();
+    grad.addColorStop(0, hi);
+    grad.addColorStop(0.5, mid);
+    grad.addColorStop(1, lo);
+  } else {
+    const lo = base.clone().lerp(new THREE.Color('#000000'), 0.28).getStyle();
+    const mid = base.getStyle();
+    grad.addColorStop(0, lo);
+    grad.addColorStop(0.5, mid);
+    grad.addColorStop(1, lo);
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // 2. Fine vertical silk pinstripes
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+  // 2. Fine vertical silk/linen pinstripes
+  ctx.fillStyle = isLight ? 'rgba(180, 162, 132, 0.045)' : 'rgba(255, 255, 255, 0.035)';
   for (let x = 0; x < 1024; x += 16) {
     ctx.fillRect(x, 0, 8, 1024);
   }
+  if (isLight) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    for (let y = 0; y < 1024; y += 22) {
+      ctx.fillRect(0, y, 1024, 3);
+    }
+  }
 
-  // 3. Bold Gold Leaf Edge Borders along the sides and top of the sheet
+  // 3. Delicate Metallic Gold Edge Borders along the sides and top of the sheet
   ctx.strokeStyle = goldColor;
-  ctx.lineWidth = 18;
+  ctx.lineWidth = isLight ? 14 : 18;
   ctx.strokeRect(12, 12, 1000, 1000);
 
   // Inner secondary gold pinstripe border
-  ctx.strokeStyle = 'rgba(255, 225, 120, 0.7)';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = isLight ? 'rgba(212, 175, 95, 0.65)' : 'rgba(255, 225, 120, 0.7)';
+  ctx.lineWidth = 3.5;
   ctx.strokeRect(32, 32, 960, 960);
 
-  // 4. Random gold stripes along the sides of the sheet ("squares having random stripes on the sides")
+  // 4. Subtle diagonal gold accent stripes along the sides of the sheet
   ctx.strokeStyle = goldColor;
+  ctx.globalAlpha = isLight ? 0.55 : 1.0;
   const stripes = [
-    { x1: 12,  y1: 160,  x2: 280, y2: 32,   w: 7 },
-    { x1: 740, y1: 32,   x2: 1012, y2: 180, w: 8 },
-    { x1: 12,  y1: 380,  x2: 240, y2: 280,  w: 6 },
-    { x1: 800, y1: 280,  x2: 1012, y2: 420, w: 6 },
-    { x1: 12,  y1: 620,  x2: 210, y2: 520,  w: 5 },
-    { x1: 820, y1: 520,  x2: 1012, y2: 660, w: 5 },
-    { x1: 32,  y1: 1000, x2: 360, y2: 1000, w: 8 },
-    { x1: 660, y1: 1000, x2: 992, y2: 1000, w: 8 }
+    { x1: 12,  y1: 160,  x2: 280, y2: 32,   w: isLight ? 5 : 7 },
+    { x1: 740, y1: 32,   x2: 1012, y2: 180, w: isLight ? 5 : 8 },
+    { x1: 12,  y1: 380,  x2: 240, y2: 280,  w: isLight ? 4 : 6 },
+    { x1: 800, y1: 280,  x2: 1012, y2: 420, w: isLight ? 4 : 6 },
+    { x1: 12,  y1: 620,  x2: 210, y2: 520,  w: isLight ? 3.5 : 5 },
+    { x1: 820, y1: 520,  x2: 1012, y2: 660, w: isLight ? 3.5 : 5 },
+    { x1: 32,  y1: 1000, x2: 360, y2: 1000, w: isLight ? 5 : 8 },
+    { x1: 660, y1: 1000, x2: 992, y2: 1000, w: isLight ? 5 : 8 }
   ];
 
   stripes.forEach((st) => {
@@ -57,8 +78,8 @@ function createOnyxGoldTexture(baseColor = '#181a1f', goldColor = '#dfb858') {
   });
 
   // Delicate gold marbling vein accents
-  ctx.lineWidth = 2.5;
-  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = isLight ? 2.0 : 2.5;
+  ctx.globalAlpha = isLight ? 0.35 : 0.65;
   ctx.beginPath();
   ctx.moveTo(150, 24);
   ctx.bezierCurveTo(290, 240, 180, 500, 360, 760);
@@ -163,29 +184,29 @@ function createDiagonallyWrappedSheetGeometry(options = {}) {
  * Creates the complete rounded bouquet cover wrapped using overlapping diagonal rectangles
  * Sized substantially larger (super grande, tall back peaks, wide flaring wings)
  */
-export function createBouquetWrapping(wrapColor = '#181a1f', accentColor = '#dfb858') {
+export function createBouquetWrapping(wrapColor = '#faf8f3', accentColor = '#d4af5f') {
   const wrapGroup = new THREE.Group();
   wrapGroup.name = 'wrapping';
 
-  // Onyx silk with gold stripes & borders texture
+  // Pearl-ivory linen silk texture with delicate champagne-gold stripes & borders
   const onyxGoldTexture = createOnyxGoldTexture(wrapColor, accentColor);
 
   const onyxMat = new THREE.MeshStandardMaterial({
     map: onyxGoldTexture,
-    color: new THREE.Color(wrapColor),
-    roughness: 0.36,
-    metalness: 0.28,
+    color: 0xffffff,
+    roughness: 0.46,
+    metalness: 0.08,
     side: THREE.DoubleSide,
     shadowSide: THREE.DoubleSide
   });
 
-  // Inner lining paper texture (cream white with gold accents)
-  const innerTexture = createOnyxGoldTexture('#fcfbf9', '#dfb858');
+  // Inner lining paper texture (warm oat-champagne linen for soft layered depth)
+  const innerTexture = createOnyxGoldTexture('#efe6d6', accentColor);
   const innerMat = new THREE.MeshStandardMaterial({
     map: innerTexture,
     color: 0xffffff,
-    roughness: 0.44,
-    metalness: 0.08,
+    roughness: 0.52,
+    metalness: 0.06,
     side: THREE.DoubleSide,
     shadowSide: THREE.DoubleSide
   });

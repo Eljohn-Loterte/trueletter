@@ -6,47 +6,28 @@ import GreetingCardModal from './components/GreetingCardModal.jsx';
 import { soundManager } from './utils/audioSynth.js';
 
 // Default settings matching user's newest spec:
-// Mixed luxury floral bouquet: Sunflowers, Tulips, Lilies, Red Roses, Lavender, and Daisies
+// Refreshed botanical bouquet (Sunflowers, Blue Hydrangeas, Peonies, Dahlias, Anemones, Poppies, Pampas & Eucalyptus)
+// Pearl-ivory white wrapper + warm latte-champagne ribbon + interactive coffee invitation letter
 const DEFAULT_PERFECT_SETTINGS = {
-  roseColor: '#c8102e',    // Velvet romantic red roses
-  wrapColor: '#181a1f',    // Onyx silk with random gold stripes (Image 1 match)
-  accentColor: '#dfb858',  // Metallic gold borders and accent stripes
-  ribbonColor: '#fcfbf8',  // Whitish silk ribbon bow
-  roseCount: 13,           // 13 mixed luxury blooms in 5-tier arrangement
+  roseColor: '#f7b2a3',    // Warm blush-peach accent (drawer compatibility)
+  wrapColor: '#faf8f3',    // Luminous pearl-ivory white linen-silk cover
+  accentColor: '#d4af5f',  // Champagne metallic gold borders & accent stripes
+  ribbonColor: '#b8926a',  // Warm latte-champagne satin ribbon bow
+  roseCount: 13,           // 13 fresh botanical blooms in 5-tier arrangement
   showFauna: true,         // Hummingbirds & butterflies
   showParticles: true,     // Subtle fairy dust sparkles
-  showGiftTag: true,       // 3D Love letter envelope pops out in front
+  showGiftTag: true,       // 3D Coffee Invitation card pops out in front
   autoRotate: false,       // Free orbit controls
-  recipient: 'chuchu',     // Dear chuchu letter
-  giftMessage: `Kind of funny at the start,
-Just a pretty face I knew.
-Kept a steady pace around my heart,
-Never thought I'd be liking you.
+  recipient: 'chuchu',     // Hey chuchu
+  giftMessage: `I thought it might be really nice
+to trade texts for a real table,
+slow down for a little while,
+and grab a cup of coffee together.
 
-Even when you flashed that smile,
-You were cute, yet I stayed cool.
-Thought I’d only stay a while,
-Keeping all my feelings mute.
-
-Even so crazy how the tides have turned,
-Pulling me beneath my tide.
-Slowly, little by little finally I learned,
-There's no more place to hide.
-
-Suddenly I hit so deep,
-Drowning in the way you shine.
-Every glance was mine to keep,
-And I got hooked on every line.
-
-How'd I go from "nothing really",
-To swimming straight into the deep.
-Caught inside your current freely,
-Falling harder than I'll keep.
-
-All my guards have washed away,
-No more trying to stay dry.
-Started out with not much say
-Now you are my favorite why.`,
+Good coffee, easy laughs,
+no rush, and my treat—
+just a cozy little break
+with my favorite company.`,
   sender: 'Eljohn'         // Sincerely yours, Eljohn
 };
 

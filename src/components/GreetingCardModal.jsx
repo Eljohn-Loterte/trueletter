@@ -1,13 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import confetti from 'canvas-confetti';
-import { X, ArrowLeft, Sparkles } from 'lucide-react';
+import { X, ArrowLeft, Sparkles, Coffee, RotateCcw } from 'lucide-react';
 import { soundManager } from '../utils/audioSynth.js';
+
+const NO_MESSAGES = [
+  '',
+  'Oops, that button slipped!',
+  'Nice try—it is a little shy.',
+  'That button does not even work.',
+  'I think Yes looks way better.',
+  'Coffee is on me, I promise!',
+  'Just tap Yes already!'
+];
+
+const NO_BUTTON_LABELS = [
+  'No',
+  'No?',
+  'Nope!',
+  'Catch me!',
+  'Still no?',
+  'Too slow!',
+  'Nah...'
+];
 
 export default function GreetingCardModal({
   isOpen,
   onClose,
-  settings,
-  updateSettings
+  settings
 }) {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [mobileFocus, setMobileFocus] = useState('spread'); // 'spread' | 'page1' | 'page2'
@@ -15,46 +34,33 @@ export default function GreetingCardModal({
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const [windowHeight, setWindowHeight] = useState(window.innerHeight);
 
+  // Interactive Coffee Invite Yes/No State
+  const [hasAccepted, setHasAccepted] = useState(false);
+  const [noAttempts, setNoAttempts] = useState(0);
+  const [noPos, setNoPos] = useState(null); // null = initial resting spot below Yes
+
   const recipient = settings?.recipient || 'chuchu';
   const sender = settings?.sender || 'Eljohn';
 
-  const defaultPoem = `Kind of funny at the start,
-Just a pretty face I knew.
-Kept a steady pace around my heart,
-Never thought I'd be liking you.
+  const defaultInvite = `I thought it might be really nice
+to trade texts for a real table,
+slow down for a little while,
+and grab a cup of coffee together.
 
-Even when you flashed that smile,
-You were cute, yet I stayed cool.
-Thought I’d only stay a while,
-Keeping all my feelings mute.
-
-Even so crazy how the tides have turned,
-Pulling me beneath my tide.
-Slowly, little by little finally I learned,
-There's no more place to hide.
-
-Suddenly I hit so deep,
-Drowning in the way you shine.
-Every glance was mine to keep,
-And I got hooked on every line.
-
-How'd I go from "nothing really",
-To swimming straight into the deep.
-Caught inside your current freely,
-Falling harder than I'll keep.
-
-All my guards have washed away,
-No more trying to stay dry.
-Started out with not much say
-Now you are my favorite why.`;
+Good coffee, easy laughs,
+no rush, and my treat—
+just a cozy little break
+with my favorite company.`;
 
   const rawMessage = settings?.giftMessage;
-  const isOldDefault = !rawMessage || 
+  const isOldDefault =
+    !rawMessage ||
     rawMessage.includes('Every petal in this bouquet was gathered') ||
     rawMessage.includes('Every petal gathered in the dawn') ||
-    rawMessage.includes('Kind of hard to focus when you’re floating through my mind') ||
-    rawMessage.includes('Just a pretty passerby');
-  const activePoem = isOldDefault ? defaultPoem : rawMessage;
+    rawMessage.includes('Kind of hard to focus') ||
+    rawMessage.includes('Just a pretty passerby') ||
+    rawMessage.includes('Kind of funny at the start');
+  const activeMessage = isOldDefault ? defaultInvite : rawMessage;
 
   useEffect(() => {
     const handleResize = () => {
@@ -65,16 +71,118 @@ Now you are my favorite why.`;
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Dimensions of single page and 2-page spread
+  const pageWidth = 340;
+  const pageHeight = 500;
+  const spreadWidth = pageWidth * 2; // 680px
+
+  // Growth factor for Yes button as user tries to click No (dramatic growth while fitting inside page)
+  const yesScale = Math.min(1.88, 1 + noAttempts * 0.15);
+
+  const dodgeNoButton = useCallback(
+    (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (hasAccepted) return;
+
+      const btnW = 78;
+      const btnH = 38;
+      const minX = 28;
+      const maxX = pageWidth - btnW - 28;
+      const minY = 34;
+      const maxY = pageHeight - btnH - 46;
+
+      // Central keep-out box around the growing Yes button so No never hides behind it
+      const yesHalfW = Math.min(138, 68 * yesScale + 16);
+      const yesHalfH = Math.min(54, 24 * yesScale + 14);
+      const yesCenterX = pageWidth / 2;
+      const yesCenterY = 308;
+
+      let best = null;
+      for (let attempt = 0; attempt < 35; attempt++) {
+        const cx = minX + Math.random() * (maxX - minX);
+        const cy = minY + Math.random() * (maxY - minY);
+        const btnMidX = cx + btnW / 2;
+        const btnMidY = cy + btnH / 2;
+
+        // Avoid overlapping Yes button
+        const hitsYes =
+          Math.abs(btnMidX - yesCenterX) < yesHalfW + btnW * 0.42 &&
+          Math.abs(btnMidY - yesCenterY) < yesHalfH + btnH * 0.48;
+        if (hitsYes) continue;
+
+        // Avoid overlapping the coffee icon & main question heading (y ~ 72..230)
+        const hitsTitle = cy > 68 && cy < 232 && Math.abs(btnMidX - yesCenterX) < 130;
+        if (hitsTitle) continue;
+
+        // Make sure it visibly jumps away from its previous location
+        if (noPos) {
+          const dist = Math.hypot(cx - noPos.x, cy - noPos.y);
+          if (dist < 82) continue;
+        }
+
+        best = { x: Math.round(cx), y: Math.round(cy) };
+        break;
+      }
+
+      // Safe fallback corners if Yes button has grown very large
+      if (!best) {
+        const corners = [
+          { x: 30, y: 42 },
+          { x: pageWidth - btnW - 30, y: 42 },
+          { x: 30, y: pageHeight - btnH - 52 },
+          { x: pageWidth - btnW - 30, y: pageHeight - btnH - 52 }
+        ];
+        const far = corners
+          .map((c) => ({
+            ...c,
+            d: noPos ? Math.hypot(c.x - noPos.x, c.y - noPos.y) : 999
+          }))
+          .sort((a, b) => b.d - a.d);
+        best = { x: far[0].x, y: far[0].y };
+      }
+
+      setNoPos(best);
+      setNoAttempts((prev) => prev + 1);
+      soundManager.playChime(460 + Math.random() * 140);
+    },
+    [hasAccepted, noPos, yesScale]
+  );
+
+  const handleAcceptYes = (e) => {
+    e.stopPropagation();
+    soundManager.playChime(784);
+    setTimeout(() => soundManager.playChime(988), 110);
+    setTimeout(() => soundManager.playChime(1175), 220);
+
+    confetti({
+      particleCount: 110,
+      spread: 85,
+      origin: { y: 0.55 },
+      colors: ['#d4af5f', '#f4c430', '#fbf8f1', '#b8926a', '#f7b2a3', '#6f3e27']
+    });
+    setHasAccepted(true);
+  };
+
+  const handleReplay = (e) => {
+    e.stopPropagation();
+    setHasAccepted(false);
+    setNoAttempts(0);
+    setNoPos(null);
+  };
+
   if (!isOpen) return null;
 
   const handleToggleOpen = () => {
     if (!isBookOpen) {
       soundManager.playChime(784);
       confetti({
-        particleCount: 80,
-        spread: 75,
+        particleCount: 65,
+        spread: 70,
         origin: { y: 0.55 },
-        colors: ['#8b261e', '#e11d48', '#fda4af', '#dfb858', '#ffffff', '#ffd700']
+        colors: ['#d4af5f', '#f4c430', '#fbf8f1', '#b8926a', '#f7b2a3']
       });
       setIsBookOpen(true);
     } else {
@@ -87,23 +195,17 @@ Now you are my favorite why.`;
   const handleCloseModal = () => {
     setIsBookOpen(false);
     setMobileFocus('spread');
+    setHasAccepted(false);
+    setNoAttempts(0);
+    setNoPos(null);
     onClose();
   };
 
-  // Dimensions of single page and 2-page spread
-  const pageWidth = 340;
-  const pageHeight = 500;
-  const spreadWidth = pageWidth * 2; // 680px
-
-  // Split active poem into distinct stanzas (spelling K-E-E-S-H-A)
-  const stanzas = activePoem
+  // Split invitation message into paragraphs
+  const paragraphs = activeMessage
     .split(/\n\s*\n/)
-    .map(stanza => stanza.trim().split('\n').map(l => l.trim()).filter(Boolean))
-    .filter(stanza => stanza.length > 0);
-
-  // Divide into 2 pages: Left page gets first 3 stanzas (K, E, E), Right page gets next 3 stanzas (S, H, A)
-  const leftPageStanzas = stanzas.slice(0, 3);
-  const rightPageStanzas = stanzas.slice(3);
+    .map((block) => block.trim().split('\n').map((l) => l.trim()).filter(Boolean))
+    .filter((block) => block.length > 0);
 
   // Responsive scaling
   const isSmallMobile = windowWidth < 680;
@@ -112,7 +214,9 @@ Now you are my favorite why.`;
   const availableHeight = Math.max(260, windowHeight - 32);
 
   const activeTargetWidth = isBookOpen
-    ? (isSmallMobile && mobileFocus !== 'spread' ? pageWidth : spreadWidth)
+    ? isSmallMobile && mobileFocus !== 'spread'
+      ? pageWidth
+      : spreadWidth
     : pageWidth;
 
   const scaleRatio = Math.min(1, availableWidth / activeTargetWidth, availableHeight / totalModalHeight);
@@ -127,6 +231,12 @@ Now you are my favorite why.`;
     }
   }
 
+  const fontStack =
+    "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif";
+
+  const statusText = NO_MESSAGES[Math.min(noAttempts, NO_MESSAGES.length - 1)];
+  const noButtonText = NO_BUTTON_LABELS[Math.min(noAttempts, NO_BUTTON_LABELS.length - 1)];
+
   return (
     <div
       onClick={(e) => {
@@ -139,8 +249,9 @@ Now you are my favorite why.`;
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 'max(12px, env(safe-area-inset-top, 12px)) max(12px, env(safe-area-inset-right, 12px)) max(12px, env(safe-area-inset-bottom, 12px)) max(12px, env(safe-area-inset-left, 12px))',
-        backgroundColor: 'rgba(8, 10, 16, 0.88)',
+        padding:
+          'max(12px, env(safe-area-inset-top, 12px)) max(12px, env(safe-area-inset-right, 12px)) max(12px, env(safe-area-inset-bottom, 12px)) max(12px, env(safe-area-inset-left, 12px))',
+        backgroundColor: 'rgba(10, 12, 16, 0.84)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         overflowY: 'auto',
@@ -187,9 +298,7 @@ Now you are my favorite why.`;
           <X size={20} />
         </button>
 
-        {/* 3D FLIP BOOK STAGE
-            When closed: exactly pageWidth (340px) wide, dead center, NO black void on the left!
-            When open: expands smoothly to spreadWidth (680px). */}
+        {/* 3D FLIP BOOK STAGE */}
         <div
           style={{
             position: 'relative',
@@ -205,9 +314,7 @@ Now you are my favorite why.`;
           onMouseLeave={() => setIsHovered(false)}
         >
           {/* ========================================================
-              1. PAGE 2 (INSIDE RIGHT PAGE)
-              When closed: sits at left: 0 underneath the cover leaf.
-              When open: moves to left: pageWidth (340px) on the right half.
+              1. PAGE 2 (INSIDE RIGHT PAGE) — INTERACTIVE YES / NO!
               ======================================================== */}
           <div
             style={{
@@ -219,17 +326,18 @@ Now you are my favorite why.`;
               backgroundImage: "url('/paper-texture.jpg')",
               backgroundSize: 'cover',
               backgroundPosition: 'center',
-              backgroundColor: '#fbf4e6',
+              backgroundColor: '#fcfaf5',
               borderRadius: '0',
               border: '1px solid rgba(205, 190, 168, 0.8)',
               borderLeft: isBookOpen ? 'none' : '1px solid rgba(205, 190, 168, 0.8)',
               boxShadow: isBookOpen
-                ? 'inset 0 0 45px rgba(180, 160, 130, 0.18), 0 20px 45px rgba(0, 0, 0, 0.4)'
+                ? 'inset 0 0 45px rgba(180, 160, 130, 0.16), 0 20px 45px rgba(0, 0, 0, 0.4)'
                 : 'none',
-              padding: '24px 20px 18px 20px',
+              padding: '28px 24px 20px 24px',
               boxSizing: 'border-box',
               display: 'flex',
               flexDirection: 'column',
+              alignItems: 'center',
               justifyContent: 'space-between',
               overflow: 'hidden',
               opacity: isBookOpen ? 1 : 0,
@@ -238,7 +346,7 @@ Now you are my favorite why.`;
               transition: 'left 0.7s cubic-bezier(0.25, 1, 0.35, 1), opacity 0.3s ease 0.1s'
             }}
           >
-            {/* Right Page Background SVG Borders */}
+            {/* Right Page SVG Borders */}
             <svg
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
               viewBox={`0 0 ${pageWidth} ${pageHeight}`}
@@ -261,108 +369,334 @@ Now you are my favorite why.`;
                 stroke="rgba(145, 120, 90, 0.25)"
                 strokeWidth="0.8"
               />
-              {/* Corner Accents */}
-              <path d={`M ${pageWidth - 19},29 L ${pageWidth - 29},29 L ${pageWidth - 29},19`} fill="none" stroke="rgba(145, 120, 90, 0.6)" strokeWidth="1" />
-              <path d={`M ${pageWidth - 19},${pageHeight - 29} L ${pageWidth - 29},${pageHeight - 29} L ${pageWidth - 29},${pageHeight - 19}`} fill="none" stroke="rgba(145, 120, 90, 0.6)" strokeWidth="1" />
+              <path
+                d={`M ${pageWidth - 19},29 L ${pageWidth - 29},29 L ${pageWidth - 29},19`}
+                fill="none"
+                stroke="rgba(145, 120, 90, 0.6)"
+                strokeWidth="1"
+              />
+              <path
+                d={`M ${pageWidth - 19},${pageHeight - 29} L ${pageWidth - 29},${pageHeight - 29} L ${pageWidth - 29},${pageHeight - 19}`}
+                fill="none"
+                stroke="rgba(145, 120, 90, 0.6)"
+                strokeWidth="1"
+              />
             </svg>
 
-            {/* Stanzas 4, 5, 6 (S, H, A) - Centered in Orchid font */}
-            <div
-              style={{
-                fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                fontSize: '16.5px',
-                lineHeight: '1.48',
-                color: '#2a221b',
-                textAlign: 'center',
-                zIndex: 2,
-                marginTop: '4px'
-              }}
-            >
-              {rightPageStanzas.map((stanza, sIdx) => {
-                const firstLine = stanza[0] || '';
-                const firstChar = firstLine.charAt(0);
-                const firstLineRest = firstLine.slice(1);
-                const remainingLines = stanza.slice(1);
-
-                return (
-                  <div key={sIdx} style={{ marginBottom: sIdx < 2 ? '12px' : '0', lineHeight: '1.48', textAlign: 'center' }}>
-                    <div>
-                      {firstChar && (
-                        <span
-                          style={{
-                            fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
-                            fontWeight: 'bold',
-                            fontSize: '22px',
-                            color: '#8b261e',
-                            textShadow: '0 1px 1px rgba(0, 0, 0, 0.08)'
-                          }}
-                        >
-                          {firstChar}
-                        </span>
-                      )}
-                      <span style={{ fontStyle: 'italic' }}>{firstLineRest}</span>
-                    </div>
-                    {remainingLines.map((line, idx) => (
-                      <div key={idx} style={{ fontStyle: 'italic' }}>
-                        {line}
-                      </div>
-                    ))}
+            {!hasAccepted ? (
+              <>
+                {/* Header */}
+                <div style={{ textAlign: 'center', zIndex: 2, marginTop: '48px' }}>
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      backgroundColor: 'rgba(184, 146, 106, 0.14)',
+                      border: '1px solid rgba(184, 146, 106, 0.45)',
+                      color: '#6b3e26',
+                      marginBottom: '12px'
+                    }}
+                  >
+                    <Coffee size={19} />
                   </div>
-                );
-              })}
-            </div>
+                  <p
+                    style={{
+                      fontFamily: fontStack,
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      textTransform: 'uppercase',
+                      letterSpacing: '4px',
+                      color: '#8c6d4e',
+                      margin: '0 0 8px 0'
+                    }}
+                  >
+                    So, what do you say?
+                  </p>
+                  <h2
+                    style={{
+                      fontFamily: fontStack,
+                      fontSize: '26px',
+                      fontWeight: '500',
+                      fontStyle: 'italic',
+                      lineHeight: '1.25',
+                      color: '#2b1d14',
+                      margin: 0
+                    }}
+                  >
+                    Will you go for
+                    <br />
+                    coffee with me?
+                  </h2>
+                </div>
 
-            {/* Centered Sign-off & Page Number */}
-            <div style={{ zIndex: 2, marginTop: 'auto', paddingTop: '4px', textAlign: 'center' }}>
-              <div style={{ textAlign: 'center' }}>
+                {/* Growing YES Button (centered) + Initial resting NO Button */}
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '16px',
+                    zIndex: 5,
+                    marginTop: '10px',
+                    marginBottom: '26px'
+                  }}
+                >
+                  <button
+                    onClick={handleAcceptYes}
+                    style={{
+                      padding: '11px 24px',
+                      borderRadius: '9999px',
+                      background: 'linear-gradient(135deg, #5c3222 0%, #804a30 100%)',
+                      border: '1.5px solid rgba(212, 175, 95, 0.85)',
+                      boxShadow: '0 10px 24px rgba(92, 50, 34, 0.34)',
+                      color: '#fcfaf5',
+                      fontFamily: fontStack,
+                      fontSize: '15px',
+                      fontWeight: '600',
+                      letterSpacing: '1px',
+                      cursor: 'pointer',
+                      transform: `scale(${yesScale})`,
+                      transformOrigin: 'center center',
+                      transition:
+                        'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease',
+                      zIndex: 6,
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Yes, let&apos;s go!
+                  </button>
+
+                  {/* Placeholder slot for No button while un-dodged */}
+                  {noPos === null ? (
+                    <button
+                      onMouseEnter={dodgeNoButton}
+                      onPointerDown={(e) => {
+                        if (e.pointerType === 'touch') dodgeNoButton(e);
+                      }}
+                      onClick={dodgeNoButton}
+                      onFocus={dodgeNoButton}
+                      style={{
+                        padding: '8px 24px',
+                        borderRadius: '9999px',
+                        backgroundColor: 'rgba(245, 239, 228, 0.9)',
+                        border: '1px solid rgba(155, 130, 102, 0.55)',
+                        color: '#6e5c4a',
+                        fontFamily: fontStack,
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        letterSpacing: '0.8px',
+                        cursor: 'pointer',
+                        userSelect: 'none',
+                        touchAction: 'manipulation',
+                        zIndex: 15
+                      }}
+                    >
+                      {noButtonText}
+                    </button>
+                  ) : (
+                    <div style={{ height: '36px' }} />
+                  )}
+                </div>
+
+                {/* Playful status caption below buttons */}
+                <div style={{ textAlign: 'center', zIndex: 2, minHeight: '22px' }}>
+                  {statusText && (
+                    <p
+                      style={{
+                        fontFamily: fontStack,
+                        fontSize: '13.5px',
+                        fontStyle: 'italic',
+                        color: '#8b261e',
+                        margin: 0
+                      }}
+                    >
+                      {statusText}
+                    </p>
+                  )}
+                </div>
+
+                {/* Runaway NO Button once dodged — stays strictly inside Page 2 */}
+                {noPos !== null && (
+                  <button
+                    onMouseEnter={dodgeNoButton}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === 'touch') dodgeNoButton(e);
+                    }}
+                    onClick={dodgeNoButton}
+                    onFocus={dodgeNoButton}
+                    style={{
+                      position: 'absolute',
+                      left: `${noPos.x}px`,
+                      top: `${noPos.y}px`,
+                      padding: '8px 18px',
+                      borderRadius: '9999px',
+                      backgroundColor: 'rgba(248, 243, 234, 0.96)',
+                      border: '1px solid rgba(155, 130, 102, 0.65)',
+                      boxShadow: '0 6px 16px rgba(60, 42, 26, 0.18)',
+                      color: '#6e5c4a',
+                      fontFamily: fontStack,
+                      fontSize: '13.5px',
+                      fontWeight: '500',
+                      letterSpacing: '0.5px',
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                      touchAction: 'manipulation',
+                      zIndex: 25,
+                      whiteSpace: 'nowrap',
+                      transition:
+                        'left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    }}
+                  >
+                    {noButtonText}
+                  </button>
+                )}
+              </>
+            ) : (
+              /* ACCEPTED CELEBRATION VIEW */
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  flex: 1,
+                  zIndex: 2,
+                  padding: '0 8px'
+                }}
+              >
+                <div
+                  style={{
+                    width: '54px',
+                    height: '54px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #5c3222 0%, #804a30 100%)',
+                    border: '2px solid rgba(212, 175, 95, 0.9)',
+                    color: '#fcfaf5',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '16px',
+                    boxShadow: '0 10px 24px rgba(92, 50, 34, 0.28)'
+                  }}
+                >
+                  <Coffee size={24} />
+                </div>
+
                 <p
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
-                    fontSize: '13px',
-                    fontStyle: 'italic',
-                    letterSpacing: '0.5px',
-                    color: '#6e6052',
-                    margin: '0 0 2px 0'
+                    fontFamily: fontStack,
+                    fontSize: '11.5px',
+                    fontWeight: '600',
+                    textTransform: 'uppercase',
+                    letterSpacing: '4.5px',
+                    color: '#8c6d4e',
+                    margin: '0 0 8px 0'
                   }}
                 >
-                  Sincerely yours,
+                  It&apos;s a date
                 </p>
+
                 <h2
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
-                    fontSize: '28px',
-                    fontWeight: 'bold',
+                    fontFamily: fontStack,
+                    fontSize: '32px',
+                    fontWeight: '600',
                     fontStyle: 'italic',
-                    color: '#8b261e',
-                    textShadow: '0 1px 1px rgba(0, 0, 0, 0.08)',
-                    margin: 0
+                    color: '#5c3222',
+                    lineHeight: '1.15',
+                    margin: '0 0 14px 0'
                   }}
                 >
-                  Eljohn
+                  Yay, you said yes!
                 </h2>
-              </div>
 
-              <div style={{ textAlign: 'center', marginTop: '6px' }}>
-                <span
+                <p
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
-                    fontSize: '12px',
+                    fontFamily: fontStack,
+                    fontSize: '16px',
                     fontStyle: 'italic',
-                    color: '#8c765e'
+                    lineHeight: '1.55',
+                    color: '#3a2b20',
+                    margin: '0 0 24px 0',
+                    maxWidth: '240px'
                   }}
                 >
-                  ~ 2 ~
-                </span>
+                  Pick the café, tell me when you&apos;re free, and the first round is on me.
+                </p>
+
+                <div>
+                  <p
+                    style={{
+                      fontFamily: fontStack,
+                      fontSize: '13px',
+                      fontStyle: 'italic',
+                      color: '#6e6052',
+                      margin: '0 0 2px 0'
+                    }}
+                  >
+                    Sincerely yours,
+                  </p>
+                  <h3
+                    style={{
+                      fontFamily: fontStack,
+                      fontSize: '28px',
+                      fontWeight: 'bold',
+                      fontStyle: 'italic',
+                      color: '#8b261e',
+                      margin: 0
+                    }}
+                  >
+                    {sender}
+                  </h3>
+                </div>
+
+                <button
+                  onClick={handleReplay}
+                  style={{
+                    marginTop: '20px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontFamily: fontStack,
+                    fontSize: '11.5px',
+                    letterSpacing: '1px',
+                    textTransform: 'uppercase',
+                    color: '#8c765e',
+                    cursor: 'pointer',
+                    padding: '4px 10px'
+                  }}
+                >
+                  <RotateCcw size={11} />
+                  <span>Replay invite</span>
+                </button>
               </div>
+            )}
+
+            {/* Page Number */}
+            <div style={{ textAlign: 'center', zIndex: 2, marginTop: 'auto', paddingTop: '6px' }}>
+              <span
+                style={{
+                  fontFamily: fontStack,
+                  fontSize: '12px',
+                  fontStyle: 'italic',
+                  color: '#8c765e'
+                }}
+              >
+                ~ 2 ~
+              </span>
             </div>
           </div>
 
           {/* ========================================================
               2. 3D FLIPPING LEAF (FRONT COVER + PAGE 1)
-              Hinged on the spine.
-              When closed: at left: 0, rotateY(0deg), showing Front Cover!
-              When opened: spine moves to left: pageWidth, and rotates -180deg!
-              Back of leaf lands on left half as Page 1!
               ======================================================== */}
           <div
             onClick={handleToggleOpen}
@@ -372,24 +706,18 @@ Now you are my favorite why.`;
               left: isBookOpen ? `${pageWidth}px` : 0,
               width: `${pageWidth}px`,
               height: `${pageHeight}px`,
-              transformOrigin: 'left center', // Spine hinge
+              transformOrigin: 'left center',
               transformStyle: 'preserve-3d',
               WebkitTransformStyle: 'preserve-3d',
               transform: isBookOpen ? 'rotateY(-180deg)' : 'rotateY(0deg)',
-              transition: 'transform 0.8s cubic-bezier(0.25, 1, 0.35, 1), left 0.7s cubic-bezier(0.25, 1, 0.35, 1)',
+              transition:
+                'transform 0.8s cubic-bezier(0.25, 1, 0.35, 1), left 0.7s cubic-bezier(0.25, 1, 0.35, 1)',
               cursor: 'pointer',
               zIndex: 10
             }}
           >
             {/* ----------------------------------------------------
-                2A. FRONT OF LEAF: THE COVER PAGE
-                Visible when closed.
-                Squared-Up Typography Lockup:
-                "Astory
-                 to Tell
-                 all caps
-                 small A big Story
-                 big T small tell to show design"
+                2A. FRONT COVER: "A COFFEE / INVITE FOR U"
                 ---------------------------------------------------- */}
             <div
               style={{
@@ -408,12 +736,12 @@ Now you are my favorite why.`;
                 backgroundImage: "url('/paper-texture.jpg')",
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                backgroundColor: '#fbf4e6',
+                backgroundColor: '#fcfaf5',
                 borderRadius: '0',
                 border: '1px solid rgba(205, 190, 168, 0.85)',
                 boxShadow: isHovered
-                  ? 'inset 0 0 45px rgba(180, 160, 130, 0.2), 0 25px 60px rgba(0, 0, 0, 0.6)'
-                  : 'inset 0 0 45px rgba(180, 160, 130, 0.18), 0 20px 48px rgba(0, 0, 0, 0.48)',
+                  ? 'inset 0 0 45px rgba(180, 160, 130, 0.2), 0 25px 60px rgba(0, 0, 0, 0.55)'
+                  : 'inset 0 0 45px rgba(180, 160, 130, 0.16), 0 20px 48px rgba(0, 0, 0, 0.45)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -445,20 +773,33 @@ Now you are my favorite why.`;
                   stroke="rgba(145, 120, 90, 0.35)"
                   strokeWidth="0.8"
                 />
-                {/* 4 Corner Ornaments */}
                 <path d="M 22,34 L 34,34 L 34,22" fill="none" stroke="rgba(145, 120, 90, 0.7)" strokeWidth="1.2" />
                 <circle cx="28" cy="28" r="1.5" fill="rgba(145, 120, 90, 0.75)" />
 
-                <path d={`M ${pageWidth - 22},34 L ${pageWidth - 34},34 L ${pageWidth - 34},22`} fill="none" stroke="rgba(145, 120, 90, 0.7)" strokeWidth="1.2" />
+                <path
+                  d={`M ${pageWidth - 22},34 L ${pageWidth - 34},34 L ${pageWidth - 34},22`}
+                  fill="none"
+                  stroke="rgba(145, 120, 90, 0.7)"
+                  strokeWidth="1.2"
+                />
                 <circle cx={pageWidth - 28} cy="28" r="1.5" fill="rgba(145, 120, 90, 0.75)" />
 
-                <path d={`M 22,${pageHeight - 34} L 34,${pageHeight - 34} L 34,${pageHeight - 22}`} fill="none" stroke="rgba(145, 120, 90, 0.7)" strokeWidth="1.2" />
+                <path
+                  d={`M 22,${pageHeight - 34} L 34,${pageHeight - 34} L 34,${pageHeight - 22}`}
+                  fill="none"
+                  stroke="rgba(145, 120, 90, 0.7)"
+                  strokeWidth="1.2"
+                />
                 <circle cx="28" cy={pageHeight - 28} r="1.5" fill="rgba(145, 120, 90, 0.75)" />
 
-                <path d={`M ${pageWidth - 22},${pageHeight - 34} L ${pageWidth - 34},${pageHeight - 34} L ${pageWidth - 34},${pageHeight - 22}`} fill="none" stroke="rgba(145, 120, 90, 0.7)" strokeWidth="1.2" />
+                <path
+                  d={`M ${pageWidth - 22},${pageHeight - 34} L ${pageWidth - 34},${pageHeight - 34} L ${pageWidth - 34},${pageHeight - 22}`}
+                  fill="none"
+                  stroke="rgba(145, 120, 90, 0.7)"
+                  strokeWidth="1.2"
+                />
                 <circle cx={pageWidth - 28} cy={pageHeight - 28} r="1.5" fill="rgba(145, 120, 90, 0.75)" />
 
-                {/* Header Fleuron */}
                 <path
                   d={`M ${pageWidth / 2 - 20},42 Q ${pageWidth / 2},35 ${pageWidth / 2 + 20},42`}
                   fill="none"
@@ -467,7 +808,6 @@ Now you are my favorite why.`;
                 />
                 <circle cx={pageWidth / 2} cy="38" r="2" fill="rgba(145, 120, 90, 0.65)" />
 
-                {/* Footer Fleuron */}
                 <path
                   d={`M ${pageWidth / 2 - 20},${pageHeight - 42} Q ${pageWidth / 2},${pageHeight - 35} ${pageWidth / 2 + 20},${pageHeight - 42}`}
                   fill="none"
@@ -477,14 +817,7 @@ Now you are my favorite why.`;
                 <circle cx={pageWidth / 2} cy={pageHeight - 38} r="2" fill="rgba(145, 120, 90, 0.65)" />
               </svg>
 
-              {/* ========================================================
-                  COVER TITLE: "A STORY TO TELL"
-                  - Thin font (Tenor Sans / Plus Jakarta Sans 300)
-                  - No border box
-                  - Sticks close together
-                  - Line 1: A (half height) stepping on the floor + STORY (tall)
-                  - Line 2: TO (tall, same as STORY) + TELL (half height) sticking on the ceiling
-                  ======================================================== */}
+              {/* Editorial Cover Typography Lockup */}
               <div
                 style={{
                   display: 'flex',
@@ -494,27 +827,31 @@ Now you are my favorite why.`;
                   gap: '0px',
                   userSelect: 'none',
                   zIndex: 2,
-                  marginTop: '-4px'
+                  marginTop: '-6px'
                 }}
               >
-                {/* LINE 1: A (half height, on floor) + STORY (tall) */}
+                <div style={{ color: '#7a5234', marginBottom: '18px', opacity: 0.85 }}>
+                  <Coffee size={24} strokeWidth={1.5} />
+                </div>
+
+                {/* LINE 1: A (half height, on floor) + COFFEE (tall) */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'flex-end',
                     justifyContent: 'center',
-                    gap: '10px',
+                    gap: '8px',
                     lineHeight: 0.95
                   }}
                 >
                   <span
                     style={{
-                      fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                      fontSize: '28px',
+                      fontFamily: fontStack,
+                      fontSize: '25px',
                       fontWeight: '400',
-                      letterSpacing: '3px',
+                      letterSpacing: '2.5px',
                       textTransform: 'uppercase',
-                      color: '#2b231c',
+                      color: '#3b2b20',
                       lineHeight: 0.95,
                       transform: 'translateY(-2px)'
                     }}
@@ -523,56 +860,57 @@ Now you are my favorite why.`;
                   </span>
                   <span
                     style={{
-                      fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                      fontSize: '56px',
+                      fontFamily: fontStack,
+                      fontSize: '48px',
                       fontWeight: '400',
-                      letterSpacing: '5px',
+                      letterSpacing: '3.5px',
                       textTransform: 'uppercase',
-                      color: '#1a1410',
+                      color: '#21160f',
                       lineHeight: 0.95
                     }}
                   >
-                    STORY
+                    COFFEE
                   </span>
                 </div>
 
-                {/* LINE 2: TO (tall, same as STORY) + TELL (half height, on ceiling) */}
+                {/* LINE 2: INVITE (tall) + FOR U (half height, on ceiling) */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'flex-start',
                     justifyContent: 'center',
-                    gap: '10px',
+                    gap: '8px',
                     lineHeight: 0.95,
-                    marginTop: '2px'
+                    marginTop: '3px'
                   }}
                 >
                   <span
                     style={{
-                      fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                      fontSize: '56px',
+                      fontFamily: fontStack,
+                      fontSize: '48px',
                       fontWeight: '400',
-                      letterSpacing: '5px',
+                      letterSpacing: '3.5px',
                       textTransform: 'uppercase',
-                      color: '#1a1410',
+                      color: '#21160f',
                       lineHeight: 0.95
                     }}
                   >
-                    TO
+                    INVITE
                   </span>
                   <span
                     style={{
-                      fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                      fontSize: '28px',
+                      fontFamily: fontStack,
+                      fontSize: '20px',
                       fontWeight: '400',
-                      letterSpacing: '4px',
+                      letterSpacing: '2px',
                       textTransform: 'uppercase',
-                      color: '#2b231c',
-                      lineHeight: 0.95,
-                      transform: 'translateY(2px)'
+                      color: '#3b2b20',
+                      lineHeight: 1.0,
+                      transform: 'translateY(3px)',
+                      whiteSpace: 'nowrap'
                     }}
                   >
-                    TELL
+                    FOR U
                   </span>
                 </div>
               </div>
@@ -590,11 +928,11 @@ Now you are my favorite why.`;
               >
                 <span
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
+                    fontFamily: fontStack,
                     fontSize: '11px',
                     letterSpacing: '2.5px',
                     textTransform: 'uppercase',
-                    color: 'rgba(120, 95, 70, 0.75)'
+                    color: 'rgba(120, 95, 70, 0.78)'
                   }}
                 >
                   tap book to open ↻
@@ -603,9 +941,7 @@ Now you are my favorite why.`;
             </div>
 
             {/* ----------------------------------------------------
-                2B. BACK OF LEAF: PAGE 1 (INSIDE LEFT PAGE)
-                Visible when flipped open (rotateY: -180deg).
-                Flipped 180deg relative to leaf so it faces user when open!
+                2B. BACK OF LEAF: PAGE 1 (COFFEE INVITATION NOTE)
                 ---------------------------------------------------- */}
             <div
               style={{
@@ -624,19 +960,19 @@ Now you are my favorite why.`;
                 backgroundImage: "url('/paper-texture.jpg')",
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                backgroundColor: '#fbf4e6',
+                backgroundColor: '#fcfaf5',
                 borderRadius: '0',
                 border: '1px solid rgba(205, 190, 168, 0.8)',
                 borderRight: isBookOpen ? 'none' : '1px solid rgba(205, 190, 168, 0.8)',
-                boxShadow: 'inset 0 0 45px rgba(180, 160, 130, 0.18), 0 20px 45px rgba(0, 0, 0, 0.4)',
-                padding: '24px 20px 18px 20px',
+                boxShadow: 'inset 0 0 45px rgba(180, 160, 130, 0.16), 0 20px 45px rgba(0, 0, 0, 0.4)',
+                padding: '28px 24px 20px 24px',
                 boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between'
               }}
             >
-              {/* Left Page Background SVG Borders */}
+              {/* Left Page SVG Borders */}
               <svg
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
                 viewBox={`0 0 ${pageWidth} ${pageHeight}`}
@@ -659,79 +995,119 @@ Now you are my favorite why.`;
                   stroke="rgba(145, 120, 90, 0.25)"
                   strokeWidth="0.8"
                 />
-                {/* Corner Accents on Left */}
                 <path d="M 19,29 L 29,29 L 29,19" fill="none" stroke="rgba(145, 120, 90, 0.6)" strokeWidth="1" />
-                <path d={`M 19,${pageHeight - 29} L 29,${pageHeight - 29} L 29,${pageHeight - 19}`} fill="none" stroke="rgba(145, 120, 90, 0.6)" strokeWidth="1" />
+                <path
+                  d={`M 19,${pageHeight - 29} L 29,${pageHeight - 29} L 29,${pageHeight - 19}`}
+                  fill="none"
+                  stroke="rgba(145, 120, 90, 0.6)"
+                  strokeWidth="1"
+                />
               </svg>
 
-              {/* Top Header: A story to tell */}
-              <div style={{ textAlign: 'center', marginBottom: '8px', flexShrink: 0, zIndex: 2 }}>
+              {/* Top Header */}
+              <div style={{ textAlign: 'center', zIndex: 2, marginTop: '8px' }}>
                 <p
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
-                    fontSize: '13px',
+                    fontFamily: fontStack,
+                    fontSize: '12px',
                     fontWeight: '600',
                     textTransform: 'uppercase',
-                    letterSpacing: '5px',
-                    color: '#5c4d3e',
-                    margin: 0
+                    letterSpacing: '4.5px',
+                    color: '#6f523a',
+                    margin: '0 0 10px 0'
                   }}
                 >
-                  A story to tell
+                  A Coffee Invitation
                 </p>
+                <div
+                  style={{
+                    width: '48px',
+                    height: '1px',
+                    backgroundColor: 'rgba(184, 146, 106, 0.6)',
+                    margin: '0 auto'
+                  }}
+                />
               </div>
 
-              {/* Stanzas 1, 2, 3 (K, E, E) - Centered in Orchid font */}
+              {/* Invitation Letter Copy */}
               <div
                 style={{
-                  fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', 'Italiana', Georgia, serif",
+                  fontFamily: fontStack,
                   fontSize: '16.5px',
-                  lineHeight: '1.48',
-                  color: '#2a221b',
+                  lineHeight: '1.55',
+                  color: '#2d2119',
                   textAlign: 'center',
                   zIndex: 2,
-                  marginTop: '4px'
+                  marginTop: '14px'
                 }}
               >
-                {leftPageStanzas.map((stanza, sIdx) => {
-                  const firstLine = stanza[0] || '';
-                  const firstChar = firstLine.charAt(0);
-                  const firstLineRest = firstLine.slice(1);
-                  const remainingLines = stanza.slice(1);
+                <p
+                  style={{
+                    fontSize: '20px',
+                    fontStyle: 'italic',
+                    fontWeight: '600',
+                    color: '#6b3e26',
+                    margin: '0 0 12px 0'
+                  }}
+                >
+                  Hey {recipient},
+                </p>
 
-                  return (
-                    <div key={sIdx} style={{ marginBottom: sIdx < 2 ? '12px' : '0', lineHeight: '1.48', textAlign: 'center' }}>
-                      <div>
-                        {firstChar && (
-                          <span
-                            style={{
-                              fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
-                              fontWeight: 'bold',
-                              fontSize: '22px',
-                              color: '#8b261e',
-                              textShadow: '0 1px 1px rgba(0, 0, 0, 0.08)'
-                            }}
-                          >
-                            {firstChar}
-                          </span>
-                        )}
-                        <span style={{ fontStyle: 'italic' }}>{firstLineRest}</span>
-                      </div>
-                      {remainingLines.map((line, idx) => (
-                        <div key={idx} style={{ fontStyle: 'italic' }}>
-                          {line}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
+                {paragraphs.map((lines, pIdx) => (
+                  <div
+                    key={pIdx}
+                    style={{
+                      marginBottom: pIdx < paragraphs.length - 1 ? '14px' : '0',
+                      fontStyle: 'italic'
+                    }}
+                  >
+                    {lines.map((line, idx) => (
+                      <div key={idx}>{line}</div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+
+              {/* Coffee Date Mini Details Ticket */}
+              <div
+                style={{
+                  zIndex: 2,
+                  marginTop: '14px',
+                  padding: '12px 14px',
+                  border: '1px dashed rgba(155, 125, 92, 0.55)',
+                  backgroundColor: 'rgba(244, 236, 222, 0.55)',
+                  textAlign: 'center',
+                  fontFamily: fontStack,
+                  fontSize: '12.5px',
+                  lineHeight: '1.65',
+                  color: '#4c3828'
+                }}
+              >
+                <div>
+                  <strong style={{ letterSpacing: '1.5px', textTransform: 'uppercase', fontSize: '10px', color: '#8c6d4e' }}>
+                    When:{' '}
+                  </strong>
+                  <span style={{ fontStyle: 'italic' }}>Whenever you&apos;re free</span>
+                </div>
+                <div>
+                  <strong style={{ letterSpacing: '1.5px', textTransform: 'uppercase', fontSize: '10px', color: '#8c6d4e' }}>
+                    Where:{' '}
+                  </strong>
+                  <span style={{ fontStyle: 'italic' }}>Your favorite café</span>
+                </div>
+                <div>
+                  <strong style={{ letterSpacing: '1.5px', textTransform: 'uppercase', fontSize: '10px', color: '#8c6d4e' }}>
+                    Treat:{' '}
+                  </strong>
+                  <span style={{ fontStyle: 'italic' }}>First round is on me</span>
+                </div>
               </div>
 
               {/* Page Number */}
-              <div style={{ textAlign: 'center', marginTop: 'auto', paddingTop: '4px', zIndex: 2 }}>
+              <div style={{ textAlign: 'center', marginTop: 'auto', paddingTop: '8px', zIndex: 2 }}>
                 <span
                   style={{
-                    fontFamily: "'Orchid', 'Joules et Jacques', 'Bodoni Moda', 'Italiana', 'Cormorant Garamond', Georgia, serif",
+                    fontFamily: fontStack,
                     fontSize: '12px',
                     fontStyle: 'italic',
                     color: '#8c765e'
@@ -745,7 +1121,16 @@ Now you are my favorite why.`;
         </div>
 
         {/* INTERACTION TOOLBAR BELOW FLIP BOOK */}
-        <div style={{ marginTop: '18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+        <div
+          style={{
+            marginTop: '18px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px'
+          }}
+        >
           {/* Main Open / Close Flip Button */}
           <button
             onClick={handleToggleOpen}
@@ -753,7 +1138,7 @@ Now you are my favorite why.`;
               padding: '11px 22px',
               borderRadius: '9999px',
               backgroundColor: 'rgba(15, 18, 24, 0.92)',
-              border: '1.5px solid rgba(223, 184, 88, 0.65)',
+              border: '1.5px solid rgba(212, 175, 95, 0.72)',
               boxShadow: '0 8px 20px rgba(0, 0, 0, 0.45)',
               color: '#ffffff',
               fontSize: '13px',
@@ -777,7 +1162,7 @@ Now you are my favorite why.`;
             }}
           >
             <Sparkles size={15} style={{ color: '#fcd34d' }} />
-            <span>{isBookOpen ? 'Close Book' : 'Open Book'}</span>
+            <span>{isBookOpen ? 'Close Invite' : 'Open Invite'}</span>
           </button>
 
           {/* Small Screen Page Focus (Page 1 / Both / Page 2) */}

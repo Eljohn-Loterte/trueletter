@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { createRoseHead, createDownwardStem, createProminentLeafSpray } from './RoseGeometry.js';
-import { 
-  createSunflowerHead, 
-  createTulipHead, 
-  createLilyHead, 
-  createLavenderSpire, 
-  createDaisyHead 
+import { createRoseHead, createDownwardStem } from './RoseGeometry.js';
+import {
+  createSunflowerHead,
+  createHydrangeaHead,
+  createPeonyHead,
+  createDahliaHead,
+  createAnemoneHead,
+  createPoppyHead,
+  createCraspediaStem,
+  createPampasPlume
 } from './FlowerGeometry.js';
-import { createBabysBreathSprig } from './FillerGeometry.js';
+import { createBabysBreathSprig, createEucalyptusSprig } from './FillerGeometry.js';
 import { createBouquetWrapping } from './WrappingGeometry.js';
 import { createRibbonBow } from './RibbonGeometry.js';
 import { FaunaManager } from './Fauna.js';
@@ -20,18 +23,18 @@ export class BouquetScene {
   constructor(container, options = {}) {
     this.container = container;
     this.options = {
-      roseColor: '#c8102e',    // Velvet romantic crimson red rose
-      wrapColor: '#181a1f',    // Onyx silk with gold stripes matching Image 1
-      accentColor: '#dfb858',  // Metallic gold accents & borders
-      ribbonColor: '#fcfbf8',  // Whitish silk ribbon matching user request
-      roseCount: 13,           // 13 mixed luxury blooms in staircase tiers
+      roseColor: '#f7b2a3',    // Warm blush-peach accent (legacy drawer compatibility)
+      wrapColor: '#faf8f3',    // Luminous pearl-ivory white silk linen cover
+      accentColor: '#d4af5f',  // Champagne metallic gold borders & accents
+      ribbonColor: '#b8926a',  // Warm latte-champagne satin ribbon
+      roseCount: 13,           // 13 fresh botanical blooms in 5-tier arrangement
       showFauna: true,
       showParticles: false,    // Turned off intrusive floating flakes
-      showGiftTag: true,       // Love letter pops out and is clickable!
+      showGiftTag: true,       // Coffee invitation card pops out and is clickable!
       autoRotate: false,
       recipient: 'chuchu',
-      giftMessage: 'Every petal in this bouquet was gathered just for you. You bring so much sweetness, beauty, and warmth into every single day. No matter how many moments pass, you will always be my favorite thought.',
-      sender: 'Yours Truly',
+      giftMessage: 'Would you love to grab a cup of coffee with me sometime?',
+      sender: 'Eljohn',
       onOpenLetter: null,
       ...options
     };
@@ -188,47 +191,46 @@ export class BouquetScene {
   }
 
   arrangeRoses() {
-    // Mixed floral luxury arrangement with Sunflowers pushed to the top crown,
-    // organic differing heights for every bloom, Tulips, Lilies, Red Roses, and Daisies
+    // Refreshed luxury botanical bouquet keeping the hero Sunflowers,
+    // replacing all other blooms with Hydrangeas, Peonies, Dahlias, Anemones, and Iceland Poppies!
     const waistY = this.wrappingMesh.userData.waistY || -1.35;
     const count = this.options.roseCount || 13;
 
     const flowerConfigs = [
-      // --- TIER 5: TOP CROWN (Crown Hero Sunflower dominating the apex, tilted forward at 48°!) ---
-      // Peak Crown Hero Sunflower - elevated to y = 4.15, pushed forward to z = -1.30, scale = 1.42
+      // --- TIER 5: TOP CROWN (Keep Crown Hero Sunflower dominating the apex!) ---
       { x: 0.0,   y: 4.15, z: -1.30, rx: 0.84, ry: 0.0,   scale: 1.42, type: 'sunflower' },
 
-      // --- TIER 4: HIGH UPPER STEP (Lilies & Secondary Sunflower pushed clear of any overlap) ---
-      // High right Stargazer Lily (pushed wide to right flank to never be covered by crown sunflower)
-      { x: 1.62,  y: 3.28, z: -1.25, rx: 0.35, ry: 0.52,  scale: 1.12, type: 'lily' },
-      // High left Stargazer Lily (pushed wide to left flank clear of crown and secondary sunflowers)
-      { x: -1.68, y: 3.25, z: -1.25, rx: 0.35, ry: -0.55, scale: 1.12, type: 'lily' },
-      // Upper-mid left Radiant Sunflower (elevated to y = 3.25, stepped forward to z = -0.75, scale = 1.25, tilted forward at 45°)
-      { x: -1.05, y: 3.25, z: -0.75, rx: 0.78, ry: -0.28, scale: 1.25, type: 'sunflower' },
-      // High Daisy with golden disc (moved from under crown sunflower into clear sunny right window)
-      { x: 0.52,  y: 2.95, z: -0.70, rx: 0.38, ry: 0.18,  scale: 1.05, type: 'daisy' },
+      // --- TIER 4: HIGH UPPER STEP (Blue Hydrangeas, Secondary Sunflower, Ivory Anemone) ---
+      // High right powdery blue Hydrangea cloud
+      { x: 1.50,  y: 3.30, z: -1.20, rx: 0.42, ry: 0.42,  scale: 1.15, type: 'hydrangea', color: '#7da6e6' },
+      // High left soft periwinkle Hydrangea cloud
+      { x: -1.52, y: 3.20, z: -1.18, rx: 0.42, ry: -0.42, scale: 1.10, type: 'hydrangea', color: '#9ab7ea' },
+      // Upper-mid left Radiant Sunflower (kept prominent & tilted forward at 45°)
+      { x: -1.00, y: 3.22, z: -0.70, rx: 0.78, ry: -0.26, scale: 1.24, type: 'sunflower' },
+      // High editorial Ivory Anemone with dark navy velvet eye
+      { x: 0.56,  y: 2.96, z: -0.68, rx: 0.48, ry: 0.16,  scale: 1.08, type: 'anemone' },
 
-      // --- TIER 3: MID-UPPER TIER (Pushed so flowers beneath sunflowers are 100% visible) ---
-      // Upper-right warm sunset Tulip (pushed outward on right)
-      { x: 1.55,  y: 2.68, z: -0.75, rx: 0.38, ry: 0.52,  scale: 1.08, type: 'tulip', color: '#fb923c' },
-      // Mid-upper center-right Velvet Crimson Rose (clear of crown sunflower)
-      { x: 0.85,  y: 2.45, z: -0.45, rx: 0.40, ry: 0.30,  scale: 1.06, type: 'red_rose', color: '#b91326' },
-      // Mid-center deep Velvet Red Rose (stepped forward with clear line-of-sight)
-      { x: 0.0,   y: 2.25, z: -0.15, rx: 0.42, ry: 0.0,   scale: 1.08, type: 'red_rose', color: '#c8102e' },
-      // Mid-left rich Ruby Red Rose (moved to its right to tuck securely inside cover without clipping)
-      { x: -1.25, y: 2.10, z: -0.22, rx: 0.42, ry: -0.42, scale: 1.05, type: 'red_rose', color: '#ba0c2f' },
+      // --- TIER 3: MID-UPPER TIER (Ruffled Peonies & Fibonacci Dahlias) ---
+      // Upper-right warm peach-blush Peony
+      { x: 1.42,  y: 2.66, z: -0.70, rx: 0.45, ry: 0.45,  scale: 1.08, type: 'peony', color: '#f7b2a3' },
+      // Mid-upper right burnt-terracotta Dahlia
+      { x: 0.78,  y: 2.40, z: -0.38, rx: 0.50, ry: 0.25,  scale: 1.12, type: 'dahlia', color: '#c44d39' },
+      // Mid-center creamy-blush centerpiece Peony
+      { x: -0.05, y: 2.26, z: -0.15, rx: 0.48, ry: 0.0,   scale: 1.14, type: 'peony', color: '#fbd1c6' },
+      // Mid-left velvety berry-terracotta Dahlia (tucked safely inside left cover!)
+      { x: -1.18, y: 2.12, z: -0.22, rx: 0.48, ry: -0.38, scale: 1.08, type: 'dahlia', color: '#a8424d' },
 
       // --- TIER 2: MID-FRONT TIER ---
-      // Mid-right spring pink chalice Tulip
-      { x: 1.48,  y: 2.05, z: -0.12, rx: 0.42, ry: 0.58,  scale: 1.06, type: 'tulip', color: '#f472b6' },
+      // Mid-right papery tangerine-apricot Iceland Poppy
+      { x: 1.38,  y: 2.02, z: -0.08, rx: 0.52, ry: 0.48,  scale: 1.08, type: 'poppy', color: '#f28c4b' },
 
-      // --- TIER 1: FRONT SHOWCASE STEP (Lower tier framing love letter) ---
-      // Front center Velvet Red Rose right above letter
-      { x: 0.0,   y: 1.65, z: 0.42,  rx: 0.50, ry: 0.0,   scale: 1.08, type: 'red_rose', color: '#c8102e' },
-      // Front right sunny white Daisy with golden eye
-      { x: 0.90,  y: 1.52, z: 0.42,  rx: 0.52, ry: 0.32,  scale: 1.04, type: 'daisy' },
-      // Front left sweet coral cup Tulip
-      { x: -0.90, y: 1.50, z: 0.42,  rx: 0.52, ry: -0.32, scale: 1.06, type: 'tulip', color: '#ff5b79' }
+      // --- TIER 1: FRONT SHOWCASE STEP (Framing the coffee invitation card) ---
+      // Front center crisp Ivory Anemone
+      { x: 0.0,   y: 1.66, z: 0.40,  rx: 0.56, ry: 0.0,   scale: 1.12, type: 'anemone' },
+      // Front right soft coral-peach Iceland Poppy
+      { x: 0.88,  y: 1.54, z: 0.40,  rx: 0.56, ry: 0.30,  scale: 1.04, type: 'poppy', color: '#eb9d7e' },
+      // Front left mini sky-blue Hydrangea puff
+      { x: -0.88, y: 1.54, z: 0.40,  rx: 0.56, ry: -0.30, scale: 1.08, type: 'hydrangea', color: '#a7c2ee' }
     ];
 
     const actualCount = Math.min(count, flowerConfigs.length);
@@ -240,18 +242,18 @@ export class BouquetScene {
       let flowerHead;
       if (cfg.type === 'sunflower') {
         flowerHead = createSunflowerHead();
-      } else if (cfg.type === 'tulip') {
-        flowerHead = createTulipHead(cfg.color || '#ff5b79');
-      } else if (cfg.type === 'lily') {
-        flowerHead = createLilyHead();
-      } else if (cfg.type === 'daisy') {
-        flowerHead = createDaisyHead();
+      } else if (cfg.type === 'hydrangea') {
+        flowerHead = createHydrangeaHead(cfg.color || '#7da6e6');
+      } else if (cfg.type === 'peony') {
+        flowerHead = createPeonyHead(cfg.color || '#f7b2a3');
+      } else if (cfg.type === 'dahlia') {
+        flowerHead = createDahliaHead(cfg.color || '#c44d39');
+      } else if (cfg.type === 'anemone') {
+        flowerHead = createAnemoneHead();
+      } else if (cfg.type === 'poppy') {
+        flowerHead = createPoppyHead(cfg.color || '#f28c4b');
       } else {
-        // Red Rose (honoring user rose color or default crimson)
-        const roseCol = (this.options.roseColor && this.options.roseColor !== '#fdfcf7')
-          ? this.options.roseColor
-          : (cfg.color || '#c8102e');
-        flowerHead = createRoseHead(roseCol);
+        flowerHead = createRoseHead(cfg.color || '#c8102e');
       }
 
       flowerHead.position.copy(headPos);
@@ -283,64 +285,69 @@ export class BouquetScene {
   }
 
   arrangeLavender() {
+    // Replaces Lavender spires with airy Dried Pampas Plumes & Golden Billy Balls (Craspedia)
     this.lavenders = [];
-    const lavenderConfigs = [
-      // Top crown spires rising behind the upper sunflower and lilies
-      { x: -0.55, y: 2.35, z: -2.18, rx: 0.12, ry: -0.15, rz: -0.08, scale: 1.08 },
-      { x: 0.55,  y: 2.35, z: -2.18, rx: 0.12, ry: 0.15,  rz: 0.08,  scale: 1.08 },
-      { x: -1.15, y: 2.15, z: -2.05, rx: 0.15, ry: -0.32, rz: -0.18, scale: 1.02 },
-      { x: 1.15,  y: 2.15, z: -2.05, rx: 0.15, ry: 0.32,  rz: 0.18,  scale: 1.02 },
 
-      // Mid-tier flank spires arching from sides
-      { x: -1.75, y: 1.45, z: -0.65, rx: 0.25, ry: -0.65, rz: -0.28, scale: 0.95 },
-      { x: 1.75,  y: 1.45, z: -0.65, rx: 0.25, ry: 0.65,  rz: 0.28,  scale: 0.95 },
-      { x: -1.65, y: 1.75, z: -1.15, rx: 0.18, ry: -0.50, rz: -0.22, scale: 0.95 },
-      { x: 1.65,  y: 1.75, z: -1.15, rx: 0.18, ry: 0.50,  rz: 0.22,  scale: 0.95 },
-
-      // Infill between steps
-      { x: -0.65, y: 1.55, z: -0.45, rx: 0.32, ry: -0.22, rz: -0.12, scale: 0.90 },
-      { x: 0.65,  y: 1.55, z: -0.45, rx: 0.32, ry: 0.22,  rz: 0.12,  scale: 0.90 }
+    const pampasConfigs = [
+      { x: -0.68, y: 2.38, z: -2.02, rx: 0.10, ry: -0.18, rz: -0.10, scale: 1.06 },
+      { x: 0.68,  y: 2.42, z: -2.00, rx: 0.10, ry: 0.18,  rz: 0.10,  scale: 1.08 },
+      { x: -1.32, y: 2.02, z: -1.80, rx: 0.14, ry: -0.35, rz: -0.20, scale: 0.98 },
+      { x: 1.32,  y: 2.05, z: -1.80, rx: 0.14, ry: 0.35,  rz: 0.20,  scale: 0.98 },
+      { x: 0.12,  y: 2.55, z: -2.18, rx: 0.08, ry: 0.05,  rz: 0.03,  scale: 1.10 }
     ];
 
-    lavenderConfigs.forEach((cfg) => {
-      const spire = createLavenderSpire();
-      spire.position.set(cfg.x, cfg.y, cfg.z);
-      spire.rotation.set(cfg.rx, cfg.ry, cfg.rz);
-      spire.scale.set(cfg.scale, cfg.scale, cfg.scale);
-      spire.castShadow = true;
-      this.bouquetGroup.add(spire);
-      this.lavenders.push(spire);
+    pampasConfigs.forEach((cfg) => {
+      const plume = createPampasPlume();
+      plume.position.set(cfg.x, cfg.y, cfg.z);
+      plume.rotation.set(cfg.rx, cfg.ry, cfg.rz);
+      plume.scale.set(cfg.scale, cfg.scale, cfg.scale);
+      this.bouquetGroup.add(plume);
+      this.lavenders.push(plume);
+    });
+
+    const craspediaConfigs = [
+      { x: -1.62, y: 1.48, z: -0.62, rx: 0.24, ry: -0.58, rz: -0.26, scale: 0.96 },
+      { x: 1.62,  y: 1.50, z: -0.62, rx: 0.24, ry: 0.58,  rz: 0.26,  scale: 0.96 },
+      { x: -0.62, y: 1.48, z: -0.38, rx: 0.28, ry: -0.20, rz: -0.10, scale: 0.94 },
+      { x: 0.62,  y: 1.48, z: -0.38, rx: 0.28, ry: 0.20,  rz: 0.10,  scale: 0.94 },
+      { x: 1.18,  y: 1.92, z: -1.08, rx: 0.16, ry: 0.38,  rz: 0.16,  scale: 1.00 }
+    ];
+
+    craspediaConfigs.forEach((cfg) => {
+      const ball = createCraspediaStem();
+      ball.position.set(cfg.x, cfg.y, cfg.z);
+      ball.rotation.set(cfg.rx, cfg.ry, cfg.rz);
+      ball.scale.set(cfg.scale, cfg.scale, cfg.scale);
+      this.bouquetGroup.add(ball);
+      this.lavenders.push(ball);
     });
   }
 
   arrangeFoliage() {
-    // Elegant background and flank leaves framing the bouquet staircase tiers (no leaves in front!)
-    const leafPlacements = [
-      // Top crown leaves behind the elevated crown sunflower and lilies
-      { x: 0.0,   y: 4.25, z: -2.15, rx: 0.15, ry: 0.0,   rz: 0.0,  scale: 1.25 },
-      { x: -1.15, y: 3.85, z: -1.95, rx: 0.18, ry: -0.32, rz: 0.20, scale: 1.15 },
-      { x: 1.15,  y: 3.85, z: -1.95, rx: 0.18, ry: 0.32,  rz: -0.20, scale: 1.15 },
+    // Silvery-sage Silver Dollar Eucalyptus sprigs framing the white bouquet wrap
+    const eucalyptusPlacements = [
+      // Top crown framing behind the hero sunflower and hydrangeas
+      { x: -0.28, y: 2.85, z: -1.95, rx: 0.14, ry: -0.20, rz: -0.12, scale: 1.18 },
+      { x: 0.32,  y: 2.88, z: -1.95, rx: 0.14, ry: 0.20,  rz: 0.12,  scale: 1.18 },
+      { x: -1.25, y: 2.40, z: -1.62, rx: 0.18, ry: -0.38, rz: -0.22, scale: 1.12 },
+      { x: 1.25,  y: 2.42, z: -1.62, rx: 0.18, ry: 0.38,  rz: 0.22,  scale: 1.12 },
 
-      // Tier 4 back leaves framing the flank lilies
-      { x: -1.85, y: 3.20, z: -1.45, rx: 0.20, ry: -0.50, rz: 0.25, scale: 1.15 },
-      { x: 1.85,  y: 3.20, z: -1.45, rx: 0.20, ry: 0.50,  rz: -0.25, scale: 1.15 },
+      // Side flank eucalyptus
+      { x: -1.78, y: 1.60, z: -0.42, rx: 0.32, ry: -0.72, rz: -0.28, scale: 1.10 },
+      { x: 1.78,  y: 1.60, z: -0.42, rx: 0.32, ry: 0.72,  rz: 0.28,  scale: 1.10 },
 
-      // Tier 2 flank side leaves
-      { x: -2.05, y: 2.25, z: -0.45, rx: 0.35, ry: -0.80, rz: 0.30, scale: 1.15 },
-      { x: 2.05,  y: 2.25, z: -0.45, rx: 0.35, ry: 0.80,  rz: -0.30, scale: 1.15 },
-
-      // Deep crevices between middle-back roses (rear fill)
-      { x: -0.55, y: 2.36, z: -0.75, rx: 0.30, ry: -0.25, rz: 0.20, scale: 0.85 },
-      { x: 0.55,  y: 2.36, z: -0.75, rx: 0.30, ry: 0.25,  rz: -0.20, scale: 0.85 }
+      // Soft inner collar accents
+      { x: -0.58, y: 1.45, z: -0.72, rx: 0.26, ry: -0.25, rz: -0.14, scale: 0.92 },
+      { x: 0.58,  y: 1.45, z: -0.72, rx: 0.26, ry: 0.25,  rz: 0.14,  scale: 0.92 }
     ];
 
-    leafPlacements.forEach((lp) => {
-      const spray = createProminentLeafSpray();
-      spray.position.set(lp.x, lp.y, lp.z);
-      spray.rotation.set(lp.rx, lp.ry, lp.rz);
-      spray.scale.set(lp.scale, lp.scale, lp.scale);
-      this.bouquetGroup.add(spray);
-      this.leaves.push(spray);
+    eucalyptusPlacements.forEach((ep) => {
+      const sprig = createEucalyptusSprig();
+      sprig.position.set(ep.x, ep.y, ep.z);
+      sprig.rotation.set(ep.rx, ep.ry, ep.rz);
+      sprig.scale.set(ep.scale, ep.scale, ep.scale);
+      this.bouquetGroup.add(sprig);
+      this.leaves.push(sprig);
     });
   }
 
@@ -421,15 +428,15 @@ export class BouquetScene {
         }
       }
 
-      // 2. Check if a rose was clicked
+      // 2. Check if any flower was clicked
       const intersects = this.raycaster.intersectObjects(this.roses, true);
       if (intersects.length > 0) {
         let obj = intersects[0].object;
-        while (obj && obj.name !== 'rose' && obj.parent) {
+        while (obj && !(obj.userData && obj.userData.isFlower) && obj.parent) {
           obj = obj.parent;
         }
 
-        if (obj && obj.name === 'rose') {
+        if (obj && obj.userData && obj.userData.isFlower) {
           this.triggerFlowerPluckAnimation(obj);
           soundManager.playChime(660 + Math.random() * 300);
         }

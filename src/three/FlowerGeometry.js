@@ -685,3 +685,718 @@ export function createDaisyHead() {
   group.scale.set(1.05, 1.05, 1.05);
   return group;
 }
+
+
+// ============================================================================
+// 6. HYDRANGEA (Hydrangea macrophylla)
+// Lush rounded cloud cluster of dozens of delicate 4-petal star florets
+// ============================================================================
+
+export function createHydrangeaHead(baseColorHex = '#7da6e6') {
+  const group = new THREE.Group();
+  group.name = 'hydrangea';
+
+  const baseColor = new THREE.Color(baseColorHex);
+  const floretColors = [
+    baseColor.clone(),
+    baseColor.clone().offsetHSL(0.02, 0.04, 0.08),
+    baseColor.clone().offsetHSL(-0.02, -0.03, -0.06),
+    baseColor.clone().offsetHSL(0.04, -0.05, 0.12)
+  ];
+
+  // Shared 4-petal floret geometry built flat on XZ plane (+Y normal)
+  const petalGeo = new THREE.PlaneGeometry(0.20, 0.22, 2, 2);
+  const pPos = petalGeo.attributes.position;
+  for (let i = 0; i < pPos.count; i++) {
+    const px = pPos.getX(i);
+    const py = pPos.getY(i);
+    const dist = Math.hypot(px, py);
+    pPos.setZ(i, -dist * dist * 0.65);
+  }
+  petalGeo.computeVertexNormals();
+  petalGeo.translate(0, 0.12, 0);
+  petalGeo.rotateX(-Math.PI / 2);
+
+  const materials = floretColors.map(
+    (c) =>
+      new THREE.MeshStandardMaterial({
+        color: c,
+        roughness: 0.48,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      })
+  );
+
+  const centerMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f7df,
+    roughness: 0.6
+  });
+  const centerGeo = new THREE.SphereGeometry(0.026, 6, 5);
+
+  // Inner soft dome to prevent see-through gaps
+  const coreGeo = new THREE.SphereGeometry(0.42, 16, 12);
+  coreGeo.scale(1.05, 0.72, 1.05);
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: baseColor.clone().offsetHSL(0, -0.05, -0.14),
+    roughness: 0.85
+  });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  coreMesh.position.y = 0.08;
+  group.add(coreMesh);
+
+  // Fibonacci hemisphere distribution for 36 lush 4-petal florets
+  const floretCount = 36;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  for (let i = 0; i < floretCount; i++) {
+    const t = i / (floretCount - 1);
+    const yNorm = 1 - t * 0.88;
+    const radiusXZ = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
+    const theta = goldenAngle * i;
+
+    const nx = Math.cos(theta) * radiusXZ;
+    const ny = yNorm;
+    const nz = Math.sin(theta) * radiusXZ;
+
+    const floret = new THREE.Group();
+    const mat = materials[i % materials.length];
+
+    for (let p = 0; p < 4; p++) {
+      const pPivot = new THREE.Group();
+      pPivot.rotation.y = (p / 4) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+      const pMesh = new THREE.Mesh(petalGeo, mat);
+      pMesh.rotation.x = 0.12 + (Math.random() - 0.5) * 0.08;
+      pMesh.castShadow = true;
+      pPivot.add(pMesh);
+      floret.add(pPivot);
+    }
+
+    const eye = new THREE.Mesh(centerGeo, centerMat);
+    eye.position.y = 0.015;
+    floret.add(eye);
+
+    const posR = 0.54 + (Math.random() - 0.5) * 0.05;
+    floret.position.set(nx * posR * 1.12, ny * posR * 0.78 + 0.02, nz * posR * 1.12);
+
+    const normal = new THREE.Vector3(nx, ny * 1.15, nz).normalize();
+    floret.quaternion.setFromUnitVectors(upVec, normal);
+    floret.rotateY(Math.random() * Math.PI);
+
+    const fScale = 0.82 + Math.random() * 0.24;
+    floret.scale.set(fScale, fScale, fScale);
+    group.add(floret);
+  }
+
+  // Green calyx beneath dome
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x2f5a38, roughness: 0.75 });
+  const baseGeo = new THREE.CylinderGeometry(0.28, 0.10, 0.22, 12);
+  const base = new THREE.Mesh(baseGeo, greenMat);
+  base.position.y = -0.14;
+  group.add(base);
+
+  group.scale.set(0.88, 0.88, 0.88);
+  return group;
+}
+
+
+// ============================================================================
+// 7. PEONY / RANUNCULUS (Paeonia)
+// Ultra-lush, ruffled multi-layered bowl bloom with soft velvety petals
+// ============================================================================
+
+function createPeonyPetalTexture(colorHex = '#f7b2a3') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const base = new THREE.Color(colorHex);
+  const darker = base.clone().offsetHSL(-0.01, 0.08, -0.12).getStyle();
+  const lighter = base.clone().lerp(new THREE.Color('#fff9f5'), 0.65).getStyle();
+
+  const grad = ctx.createLinearGradient(0, 256, 0, 0);
+  grad.addColorStop(0.0, darker);
+  grad.addColorStop(0.45, colorHex);
+  grad.addColorStop(1.0, lighter);
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 1.4;
+  for (let v = 0; v < 14; v++) {
+    const x = 18 + v * 17;
+    ctx.beginPath();
+    ctx.moveTo(128 + (x - 128) * 0.25, 256);
+    ctx.quadraticCurveTo(x, 128, x + (Math.random() - 0.5) * 14, 6);
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+export function createPeonyHead(colorHex = '#f7b2a3') {
+  const group = new THREE.Group();
+  group.name = 'peony';
+
+  const petalTex = createPeonyPetalTexture(colorHex);
+  const baseCol = new THREE.Color(colorHex);
+
+  // Ruffled wide cupped peony petal built along +Z (normal pointing +Y)
+  function createPeonyPetalGeo(w = 0.52, len = 0.58, cup = 0.16, ruffleAmp = 0.045) {
+    const uSegs = 12;
+    const vSegs = 12;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let j = 0; j <= vSegs; j++) {
+      const v = j / vSegs;
+      const widthProfile = Math.sin(Math.pow(v, 0.65) * Math.PI * 0.96);
+      const curW = w * Math.max(0.18, widthProfile);
+
+      for (let i = 0; i <= uSegs; i++) {
+        const u = i / uSegs;
+        const uCent = (u - 0.5) * 2;
+        const x = uCent * (curW * 0.5);
+        const cupY = (v * v * 0.85 + uCent * uCent * 0.45 * v) * cup;
+        const ruffle = Math.sin(uCent * Math.PI * 2.5 + v * 2.0) * ruffleAmp * Math.pow(v, 1.5);
+        const y = cupY + ruffle;
+        const z = v * len;
+
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let j = 0; j < vSegs; j++) {
+      for (let i = 0; i < uSegs; i++) {
+        const a = j * (uSegs + 1) + i;
+        const b = j * (uSegs + 1) + i + 1;
+        const c = (j + 1) * (uSegs + 1) + i;
+        const d = (j + 1) * (uSegs + 1) + i + 1;
+        indices.push(a, b, d);
+        indices.push(a, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const layers = [
+    { count: 7,  r: 0.04, y: 0.14, w: 0.28, len: 0.34, cup: 0.22, tilt: -1.12, tint: 0.05 },
+    { count: 10, r: 0.08, y: 0.10, w: 0.38, len: 0.44, cup: 0.22, tilt: -0.82, tint: 0.02 },
+    { count: 12, r: 0.13, y: 0.05, w: 0.48, len: 0.54, cup: 0.20, tilt: -0.52, tint: 0.0 },
+    { count: 13, r: 0.18, y: 0.00, w: 0.56, len: 0.62, cup: 0.16, tilt: -0.26, tint: -0.02 },
+    { count: 12, r: 0.22, y: -0.04, w: 0.60, len: 0.66, cup: 0.12, tilt: -0.04, tint: -0.04 }
+  ];
+
+  layers.forEach((layer, lIdx) => {
+    const geo = createPeonyPetalGeo(layer.w, layer.len, layer.cup, 0.04);
+    const mat = new THREE.MeshStandardMaterial({
+      map: petalTex,
+      color: baseCol.clone().offsetHSL(0, 0, layer.tint).lerp(new THREE.Color('#ffffff'), 0.45),
+      roughness: 0.36,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+
+    for (let i = 0; i < layer.count; i++) {
+      const angle = (i / layer.count) * Math.PI * 2 + lIdx * 0.42;
+      const pivot = new THREE.Group();
+      pivot.position.y = layer.y;
+      pivot.rotation.y = angle;
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.z = layer.r;
+      mesh.rotation.x = layer.tilt + (Math.random() - 0.5) * 0.07;
+      mesh.rotation.z = (Math.random() - 0.5) * 0.06;
+      mesh.castShadow = true;
+      pivot.add(mesh);
+      group.add(pivot);
+    }
+  });
+
+  // Golden stamen heart peeking through center
+  const stamenMat = new THREE.MeshStandardMaterial({
+    color: 0xf6c445,
+    roughness: 0.55,
+    emissive: 0x3b2200,
+    emissiveIntensity: 0.2
+  });
+  const sGeo = new THREE.SphereGeometry(0.025, 6, 5);
+  for (let s = 0; s < 14; s++) {
+    const a = (s / 14) * Math.PI * 2;
+    const r = 0.03 + Math.random() * 0.06;
+    const dot = new THREE.Mesh(sGeo, stamenMat);
+    dot.position.set(Math.cos(a) * r, 0.24 + Math.random() * 0.04, Math.sin(a) * r);
+    group.add(dot);
+  }
+
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x2c5234, roughness: 0.65 });
+  const baseGeo = new THREE.CylinderGeometry(0.32, 0.12, 0.22, 14);
+  const base = new THREE.Mesh(baseGeo, greenMat);
+  base.position.y = -0.14;
+  group.add(base);
+
+  group.scale.set(0.95, 0.95, 0.95);
+  return group;
+}
+
+
+// ============================================================================
+// 8. DAHLIA (Dahlia pinnata)
+// Geometric Fibonacci rosette of cupped, pointed quilled petals
+// ============================================================================
+
+export function createDahliaHead(colorHex = '#c44d39') {
+  const group = new THREE.Group();
+  group.name = 'dahlia';
+
+  const baseColor = new THREE.Color(colorHex);
+  const coreColor = baseColor.clone().offsetHSL(-0.02, 0.08, -0.22);
+  const tipColor = baseColor.clone().offsetHSL(0.03, 0.06, 0.14);
+
+  function createQuilledPetalGeo(w = 0.16, len = 0.56) {
+    const uSegs = 6;
+    const vSegs = 10;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let j = 0; j <= vSegs; j++) {
+      const v = j / vSegs;
+      const body = Math.sin(Math.pow(v, 0.72) * Math.PI);
+      const curW = w * Math.max(0.10, body);
+      for (let i = 0; i <= uSegs; i++) {
+        const u = i / uSegs;
+        const uCent = (u - 0.5) * 2;
+        const x = uCent * (curW * 0.5);
+        const scoop = uCent * uCent * 0.048 * Math.sin(v * Math.PI);
+        const arch = Math.sin(v * Math.PI * 0.85) * 0.05;
+        const y = scoop + arch;
+        const z = v * len;
+
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let j = 0; j < vSegs; j++) {
+      for (let i = 0; i < uSegs; i++) {
+        const a = j * (uSegs + 1) + i;
+        const b = j * (uSegs + 1) + i + 1;
+        const c = (j + 1) * (uSegs + 1) + i;
+        const d = (j + 1) * (uSegs + 1) + i + 1;
+        indices.push(a, b, d);
+        indices.push(a, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const petalGeo = createQuilledPetalGeo(0.18, 0.56);
+  const totalPetals = 64;
+  const goldenAngle = 2.399963;
+
+  const mats = [];
+  for (let m = 0; m < 8; m++) {
+    const f = m / 7;
+    mats.push(
+      new THREE.MeshStandardMaterial({
+        color: coreColor.clone().lerp(tipColor, f),
+        roughness: 0.42 - f * 0.08,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      })
+    );
+  }
+
+  for (let i = 0; i < totalPetals; i++) {
+    const t = i / (totalPetals - 1);
+    const angle = i * goldenAngle;
+    const matIdx = Math.min(7, Math.floor(t * 8));
+
+    const pivot = new THREE.Group();
+    pivot.position.y = (1 - t) * 0.22 - 0.04;
+    pivot.rotation.y = angle;
+
+    const petal = new THREE.Mesh(petalGeo, mats[matIdx]);
+    petal.position.z = 0.02 + t * 0.22;
+    petal.rotation.x = -1.25 + t * 1.48;
+    const pScale = 0.45 + t * 0.68;
+    petal.scale.set(pScale * 1.05, pScale, pScale);
+    petal.castShadow = true;
+    pivot.add(petal);
+    group.add(pivot);
+  }
+
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x26482c, roughness: 0.72 });
+  const baseGeo = new THREE.CylinderGeometry(0.28, 0.11, 0.20, 14);
+  const base = new THREE.Mesh(baseGeo, greenMat);
+  base.position.y = -0.14;
+  group.add(base);
+
+  group.scale.set(0.95, 0.95, 0.95);
+  return group;
+}
+
+
+// ============================================================================
+// 9. ANEMONE (Anemone coronaria)
+// Crisp ivory-white silky petals with a striking deep indigo-black velvet eye
+// ============================================================================
+
+export function createAnemoneHead() {
+  const group = new THREE.Group();
+  group.name = 'anemone';
+
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color: 0x16192c,
+    roughness: 0.88,
+    metalness: 0.05
+  });
+  const eyeGeo = new THREE.SphereGeometry(0.22, 18, 12);
+  eyeGeo.scale(1, 0.52, 1);
+  const eye = new THREE.Mesh(eyeGeo, eyeMat);
+  eye.position.y = 0.08;
+  eye.castShadow = true;
+  group.add(eye);
+
+  const stamenMat = new THREE.MeshStandardMaterial({ color: 0x232946, roughness: 0.75 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0x3b4269, roughness: 0.65 });
+  const sStemGeo = new THREE.CylinderGeometry(0.008, 0.01, 0.12, 4);
+  const sTipGeo = new THREE.SphereGeometry(0.018, 5, 4);
+
+  for (let s = 0; s < 28; s++) {
+    const angle = (s / 28) * Math.PI * 2;
+    const r = 0.22 + (s % 2) * 0.04;
+    const pivot = new THREE.Group();
+    pivot.rotation.y = angle;
+    const st = new THREE.Group();
+    st.position.set(0, 0.06, r);
+    st.rotation.x = 0.42 + (s % 2) * 0.14;
+
+    const stem = new THREE.Mesh(sStemGeo, stamenMat);
+    stem.position.y = 0.06;
+    st.add(stem);
+    const tip = new THREE.Mesh(sTipGeo, tipMat);
+    tip.position.y = 0.12;
+    st.add(tip);
+
+    pivot.add(st);
+    group.add(pivot);
+  }
+
+  function createAnemonePetalGeo(w = 0.42, len = 0.62) {
+    const uSegs = 10;
+    const vSegs = 10;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let j = 0; j <= vSegs; j++) {
+      const v = j / vSegs;
+      const profile = Math.sin(Math.pow(v, 0.68) * Math.PI);
+      const curW = w * Math.max(0.22, profile);
+      for (let i = 0; i <= uSegs; i++) {
+        const u = i / uSegs;
+        const uCent = (u - 0.5) * 2;
+        const x = uCent * (curW * 0.5);
+        const bowl = v * v * 0.10 + uCent * uCent * 0.04 * v;
+        const y = bowl;
+        const z = v * len;
+
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let j = 0; j < vSegs; j++) {
+      for (let i = 0; i < uSegs; i++) {
+        const a = j * (uSegs + 1) + i;
+        const b = j * (uSegs + 1) + i + 1;
+        const c = (j + 1) * (uSegs + 1) + i;
+        const d = (j + 1) * (uSegs + 1) + i + 1;
+        indices.push(a, b, d);
+        indices.push(a, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const petalMat = new THREE.MeshStandardMaterial({
+    color: 0xfbf8f1,
+    roughness: 0.34,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+
+  const innerGeo = createAnemonePetalGeo(0.42, 0.58);
+  for (let i = 0; i < 5; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.y = 0.02;
+    pivot.rotation.y = (i / 5) * Math.PI * 2;
+    const p = new THREE.Mesh(innerGeo, petalMat);
+    p.position.z = 0.16;
+    p.rotation.x = -0.18;
+    p.castShadow = true;
+    pivot.add(p);
+    group.add(pivot);
+  }
+
+  const outerGeo = createAnemonePetalGeo(0.46, 0.62);
+  for (let i = 0; i < 5; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.y = -0.01;
+    pivot.rotation.y = (i / 5) * Math.PI * 2 + Math.PI / 5;
+    const p = new THREE.Mesh(outerGeo, petalMat);
+    p.position.z = 0.18;
+    p.rotation.x = -0.04;
+    p.castShadow = true;
+    pivot.add(p);
+    group.add(pivot);
+  }
+
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x2f5438, roughness: 0.7 });
+  const baseGeo = new THREE.CylinderGeometry(0.18, 0.08, 0.18, 12);
+  const base = new THREE.Mesh(baseGeo, greenMat);
+  base.position.y = -0.10;
+  group.add(base);
+
+  group.scale.set(0.95, 0.95, 0.95);
+  return group;
+}
+
+
+// ============================================================================
+// 10. ICELAND POPPY (Papaver nudicaule)
+// Crinkled papery silky saucer petals around a sage seed pod & golden stamens
+// ============================================================================
+
+export function createPoppyHead(colorHex = '#f28c4b') {
+  const group = new THREE.Group();
+  group.name = 'poppy';
+
+  const baseColor = new THREE.Color(colorHex);
+  const petalMat = new THREE.MeshStandardMaterial({
+    color: baseColor,
+    roughness: 0.42,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+
+  function createPoppyPetalGeo(w = 0.62, len = 0.62) {
+    const uSegs = 12;
+    const vSegs = 12;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let j = 0; j <= vSegs; j++) {
+      const v = j / vSegs;
+      const profile = Math.sin(Math.pow(v, 0.60) * Math.PI * 0.95);
+      const curW = w * Math.max(0.22, profile);
+      for (let i = 0; i <= uSegs; i++) {
+        const u = i / uSegs;
+        const uCent = (u - 0.5) * 2;
+        const x = uCent * (curW * 0.5);
+        const bowl = Math.pow(v, 1.4) * 0.22 + uCent * uCent * 0.05 * v;
+        const crinkle = Math.sin(uCent * Math.PI * 4) * 0.024 * Math.pow(v, 1.2);
+        const y = bowl + crinkle;
+        const z = v * len;
+
+        positions.push(x, y, z);
+        uvs.push(u, v);
+      }
+    }
+
+    for (let j = 0; j < vSegs; j++) {
+      for (let i = 0; i < uSegs; i++) {
+        const a = j * (uSegs + 1) + i;
+        const b = j * (uSegs + 1) + i + 1;
+        const c = (j + 1) * (uSegs + 1) + i;
+        const d = (j + 1) * (uSegs + 1) + i + 1;
+        indices.push(a, b, d);
+        indices.push(a, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const innerGeo = createPoppyPetalGeo(0.56, 0.54);
+  const outerGeo = createPoppyPetalGeo(0.64, 0.62);
+
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.y = 0.02;
+    pivot.rotation.y = (i / 3) * Math.PI * 2;
+    const mesh = new THREE.Mesh(innerGeo, petalMat);
+    mesh.position.z = 0.06;
+    mesh.rotation.x = -0.34;
+    mesh.castShadow = true;
+    pivot.add(mesh);
+    group.add(pivot);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.y = -0.01;
+    pivot.rotation.y = (i / 3) * Math.PI * 2 + Math.PI / 3;
+    const mesh = new THREE.Mesh(outerGeo, petalMat);
+    mesh.position.z = 0.08;
+    mesh.rotation.x = -0.18;
+    mesh.castShadow = true;
+    pivot.add(mesh);
+    group.add(pivot);
+  }
+
+  const podMat = new THREE.MeshStandardMaterial({ color: 0x6f8c56, roughness: 0.7 });
+  const podGeo = new THREE.CylinderGeometry(0.10, 0.08, 0.16, 10);
+  const pod = new THREE.Mesh(podGeo, podMat);
+  pod.position.y = 0.12;
+  group.add(pod);
+
+  const starMat = new THREE.MeshStandardMaterial({ color: 0x3f5430, roughness: 0.75 });
+  const starGeo = new THREE.CylinderGeometry(0.11, 0.10, 0.03, 8);
+  const star = new THREE.Mesh(starGeo, starMat);
+  star.position.y = 0.21;
+  group.add(star);
+
+  const stamenMat = new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.55 });
+  const sGeo = new THREE.SphereGeometry(0.02, 5, 4);
+  for (let s = 0; s < 16; s++) {
+    const a = (s / 16) * Math.PI * 2;
+    const dot = new THREE.Mesh(sGeo, stamenMat);
+    dot.position.set(Math.cos(a) * 0.15, 0.14 + (s % 2) * 0.03, Math.sin(a) * 0.15);
+    group.add(dot);
+  }
+
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x2f5436, roughness: 0.65 });
+  const baseGeo = new THREE.SphereGeometry(0.14, 10, 8);
+  const base = new THREE.Mesh(baseGeo, greenMat);
+  base.position.y = -0.08;
+  group.add(base);
+
+  group.scale.set(0.95, 0.95, 0.95);
+  return group;
+}
+
+
+// ============================================================================
+// 11. GOLDEN BILLY BALL (Craspedia globosa) & DRIED PAMPAS PLUME
+// Modern airy accents replacing Lavender spires
+// ============================================================================
+
+export function createCraspediaStem() {
+  const group = new THREE.Group();
+  group.name = 'craspedia';
+
+  const stemMat = new THREE.MeshStandardMaterial({
+    color: 0x628157,
+    roughness: 0.78
+  });
+
+  const stemLen = 2.05;
+  const stemGeo = new THREE.CylinderGeometry(0.018, 0.028, stemLen, 6);
+  const stem = new THREE.Mesh(stemGeo, stemMat);
+  stem.position.y = stemLen * 0.5;
+  stem.castShadow = true;
+  group.add(stem);
+
+  const ballMat = new THREE.MeshStandardMaterial({
+    color: 0xf4c430,
+    roughness: 0.78,
+    metalness: 0.02,
+    emissive: 0x3b2400,
+    emissiveIntensity: 0.18
+  });
+  const ballGeo = new THREE.IcosahedronGeometry(0.17, 2);
+  const bPos = ballGeo.attributes.position;
+  for (let i = 0; i < bPos.count; i++) {
+    const jitter = 0.94 + Math.random() * 0.12;
+    bPos.setXYZ(i, bPos.getX(i) * jitter, bPos.getY(i) * jitter, bPos.getZ(i) * jitter);
+  }
+  ballGeo.computeVertexNormals();
+  const ball = new THREE.Mesh(ballGeo, ballMat);
+  ball.position.y = stemLen;
+  ball.castShadow = true;
+  group.add(ball);
+
+  return group;
+}
+
+export function createPampasPlume() {
+  const group = new THREE.Group();
+  group.name = 'pampas';
+
+  const stalkMat = new THREE.MeshStandardMaterial({
+    color: 0xc2ab87,
+    roughness: 0.85
+  });
+  const stalkLen = 2.45;
+  const stalkGeo = new THREE.CylinderGeometry(0.016, 0.026, stalkLen, 6);
+  const stalk = new THREE.Mesh(stalkGeo, stalkMat);
+  stalk.position.y = stalkLen * 0.5;
+  group.add(stalk);
+
+  const tuftColors = [0xf5efe2, 0xede2cd, 0xe6d6bc];
+  const tuftGeo = new THREE.ConeGeometry(0.10, 0.34, 5);
+  tuftGeo.translate(0, 0.17, 0);
+
+  const tierCount = 14;
+  for (let t = 0; t < tierCount; t++) {
+    const frac = t / (tierCount - 1);
+    const y = stalkLen - 1.12 + frac * 1.18;
+    const spread = Math.sin(frac * Math.PI) * 0.14 + 0.03;
+    const tuftsInTier = 5;
+
+    for (let k = 0; k < tuftsInTier; k++) {
+      const a = (k / tuftsInTier) * Math.PI * 2 + t * 0.65;
+      const mat = new THREE.MeshStandardMaterial({
+        color: tuftColors[(t + k) % tuftColors.length],
+        roughness: 0.92,
+        metalness: 0.0
+      });
+      const pivot = new THREE.Group();
+      pivot.position.y = y;
+      pivot.rotation.y = a;
+
+      const tuft = new THREE.Mesh(tuftGeo, mat);
+      tuft.position.set(0, 0, spread * 0.3);
+      tuft.rotation.x = 0.45 + (1 - frac) * 0.32;
+      const s = 0.65 + Math.sin(frac * Math.PI) * 0.55;
+      tuft.scale.set(s * 0.75, s, s * 0.45);
+      pivot.add(tuft);
+      group.add(pivot);
+    }
+  }
+
+  return group;
+}
