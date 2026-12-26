@@ -647,7 +647,7 @@ export default function GreetingCardModal({
                         >
                           When:
                         </strong>
-                        <span style={{ fontStyle: 'italic', fontWeight: '500' }}>Dec 28, 2027 | Monday</span>
+                        <span style={{ fontStyle: 'italic', fontWeight: '500' }}>Dec 28, 2026 | 1PM Onwards</span>
                       </div>
                       <div>
                         <strong
